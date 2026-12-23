@@ -71,7 +71,10 @@ local function isOverGui(point: Vector2): boolean
 	local inset = GuiService:GetGuiInset()
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui") :: PlayerGui
 	for _, object in playerGui:GetGuiObjectsAtPosition(point.X - inset.X, point.Y - inset.Y) do
-		if object:IsA("GuiButton") or object.Active then
+		-- Roblox lays an invisible, inactive button over the walking stick's whole area, the lower left
+		-- of the screen. Of Roblox's touch controls only the active ones, such as jump, may block.
+		local isTouchControl = object:FindFirstAncestor("TouchGui") ~= nil
+		if object.Active or (object:IsA("GuiButton") and not isTouchControl) then
 			return true
 		end
 	end

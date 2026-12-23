@@ -2,7 +2,7 @@
 -- One bot per client for tests with several clients. MultiTest puts a copy in every PlayerGui.
 -- It reads its orders from attributes on its player, set by the server:
 --   BotVote = "right" | "wrong" | "none"; BotTag = boolean; BotMode = mode to vote for at the end;
---   BotCurate = comma list of "MenuId:ExhibitId", or "bluff", or "idle" (let the timer run out);
+--   BotCurate = comma list of "MenuId:ExhibitId" ("Swap:One+Other"), or "bluff", or "idle" (let the timer run out);
 --   BotHostile = also send requests this player must not be allowed to make
 
 local Players = game:GetService("Players")
@@ -71,7 +71,7 @@ local function curate()
 	if order ~= "bluff" then
 		for _, item in string.split(order, ",") do
 			local parts = string.split(item, ":")
-			Net.get("CuratorApply"):FireServer(parts[1], { parts[2] })
+			Net.get("CuratorApply"):FireServer(parts[1], string.split(parts[2], "+"))
 			task.wait(0.5)
 		end
 	end

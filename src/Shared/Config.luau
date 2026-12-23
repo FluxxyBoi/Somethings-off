@@ -77,6 +77,9 @@ Config.Curator = {
 	bluffsPerMatch = 1,
 	maxFooledPointsPerTurn = 4,
 	visibleWithin = 25, -- studs from the walking path
+	pathClearance = 1.5, -- studs a swapped exhibit must stay away from the walking path
+	swapSizeRatio = 1.6, -- two exhibits can swap if no side differs by more than this
+	minPaintChange = 0.2, -- see CuratorService.paintChange
 }
 
 Config.Scares = {
@@ -130,6 +133,7 @@ Config.GuardColors = {
 Config.Attribute = {
 	-- On exhibits, set by the server: Curator menu ids that are fair here, comma separated.
 	CuratorOptions = "CuratorOptions",
+	SwapWith = "SwapWith", -- exhibit ids it may swap with, comma separated
 	-- On players, set by the server.
 	Slot = "Slot", -- 1 to 6, picks the guard colour
 	Held = "Held", -- must stay in the airlock (voted, or waiting to join)

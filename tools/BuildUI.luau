@@ -146,10 +146,20 @@ return function()
 	make("UIListLayout", menu, { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center })
 	text(menu, "Help", 16, { LayoutOrder = 1 })
 	local changes = make("Frame", menu, { Name = "Changes", LayoutOrder = 2, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 92) })
-	make("UIGridLayout", changes, { CellSize = UDim2.new(0.25, -4, 0, 44), CellPadding = UDim2.fromOffset(4, 4), SortOrder = Enum.SortOrder.LayoutOrder })
-	for i, item in require(game:GetService("ReplicatedStorage").CuratorMenu).items do
-		button(changes, item.id, item.label, UDim2.fromOffset(0, 0), { LayoutOrder = i, TextSize = 16 })
+	local colours = make("Frame", menu, { Name = "Colours", LayoutOrder = 2, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 92), Visible = false })
+	for _, grid in { changes, colours } do
+		make("UIGridLayout", grid, { CellSize = UDim2.new(0.2, -4, 0, 44), CellPadding = UDim2.fromOffset(4, 4), SortOrder = Enum.SortOrder.LayoutOrder })
 	end
+	for i, item in require(game:GetService("ReplicatedStorage").CuratorMenu:Clone()).items do
+		if item.color then
+			local light = item.color.R + item.color.G + item.color.B > 1.4
+			button(colours, item.id, item.label, UDim2.fromOffset(0, 0), { LayoutOrder = i, TextSize = 15, BackgroundColor3 = item.color, TextColor3 = if light then INK else PAPER })
+		else
+			button(changes, item.id, item.label, UDim2.fromOffset(0, 0), { LayoutOrder = i, TextSize = 15 })
+		end
+	end
+	button(changes, "Paint", "Paint", UDim2.fromOffset(0, 0), { LayoutOrder = 99, TextSize = 15 })
+	button(colours, "Back", "Back", UDim2.fromOffset(0, 0), { LayoutOrder = 99, TextSize = 15 })
 	button(menu, "Done", "Done", UDim2.new(1, 0, 0, 44), { LayoutOrder = 3, BackgroundColor3 = GREEN })
 
 	-- CCTV

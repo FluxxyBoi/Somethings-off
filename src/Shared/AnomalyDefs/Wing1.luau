@@ -1,5 +1,5 @@
 --!strict
--- Wing 1, Main Gallery. The 12 greybox rows for M1; M4 completes the GDD's 40.
+-- Wing 1, Main Gallery. The GDD's 40 launch anomalies.
 -- Never reuse or rename an id: player logbooks are keyed by it. Append new rows at the end.
 
 local function row(id, room, exhibit, category, difficulty, transform, logName, reveal)
@@ -16,6 +16,14 @@ local function row(id, room, exhibit, category, difficulty, transform, logName, 
 		enabled = true,
 	}
 end
+
+local function disabled(def)
+	def.enabled = false
+	return def
+end
+
+-- A portrait's painted parts; the frame and its backing board stay when the picture is gone.
+local BOARD = { "Frame", "Backing" }
 
 return {
 	row("PH_rubber_duck", "PortraitHall", "PH_Bench_01", "Extra", 1,
@@ -54,4 +62,90 @@ return {
 	row("GS_price_tags", "GiftShop", "GS_PriceTags_01", "Recolour", 5,
 		{ type = "Recolour", params = { only = "Tag", color = Color3.fromRGB(80, 150, 255) } },
 		"Clearance", "The price tags changed colour."),
+
+	-- Added in M4.
+	row("PH_portrait_missing", "PortraitHall", "PH_Portrait_06", "Missing", 2,
+		{ type = "Hide", params = { except = BOARD } },
+		"Left the Frame", "The picture was gone. Only the frame was left."),
+	row("PH_bench_moved", "PortraitHall", "PH_Bench_01", "Position", 2,
+		{ type = "Move", params = { offset = Vector3.new(0, 0, 9.4) } },
+		"Wallflower", "The bench moved against the wall."),
+	row("PH_eyes_closed", "PortraitHall", "PH_Portrait_04", "Texture", 3,
+		{ type = "Variant", params = { hide = { "Eye", "Pupil" }, show = "Lid" } },
+		"The Sleeper", "The portrait closed its eyes."),
+	row("PH_eyes_follow", "PortraitHall", "PH_Portrait_09", "Behaviour", 3,
+		{ type = "Behaviour", params = { behaviour = "EyesFollow" } },
+		"Eye Contact", "The portrait's eyes followed you."),
+	row("PH_frame_silver", "PortraitHall", "PH_Portrait_11", "Recolour", 3,
+		{ type = "Recolour", params = { only = "Frame", color = Color3.fromRGB(175, 185, 200) } },
+		"Second Place", "A gold frame turned silver."),
+	row("PH_clock_backwards", "PortraitHall", "PH_Clock_01", "Behaviour", 4,
+		{ type = "Behaviour", params = { behaviour = "ClockReverse" } },
+		"Overtime", "The clock was running backwards."),
+	row("PH_extra_painting", "PortraitHall", "PH_Portrait_07", "Count", 4,
+		{ type = "Extra", params = { prop = "ExtraPainting", offset = CFrame.new(3.7, 0, -4.2) * CFrame.Angles(0, math.rad(90), 0) } },
+		"Lucky Thirteen", "There was a thirteenth painting."),
+	row("SC_facing_wall", "SculptureCourt", "SC_Statue_03", "Rotation", 1,
+		{ type = "Rotate", params = { axis = "Y", degrees = 180 } },
+		"Time Out", "This statue turned to face the wall."),
+	row("SC_head_turned", "SculptureCourt", "SC_Statue_04", "Rotation", 2,
+		{ type = "Rotate", params = { axis = "Y", degrees = 75, only = { "Head", "Nose", "Eye", "Hat" }, hinge = Vector3.new(0, 3.2, 0) } },
+		"Heads Up", "The statue turned its head toward the visitors."),
+	row("SC_extra_statue", "SculptureCourt", "SC_Pedestal_08", "Extra", 2,
+		{ type = "Extra", params = { prop = "ExtraStatue", offset = CFrame.new(0, 2.4, 0) } },
+		"New Hire", "A statue appeared on the empty pedestal."),
+	row("SC_busts_swapped", "SculptureCourt", "SC_Statue_06", "Swap", 3,
+		{ type = "Swap", params = { with = "SC_Statue_07" } },
+		"Seat Swap", "Two neighbouring statues traded places."),
+	row("SC_arm_raised", "SculptureCourt", "SC_Statue_07", "Pose", 4,
+		{ type = "Rotate", params = { axis = "X", degrees = 160, only = "ArmLeft", hinge = Vector3.new(-1, 2.4, 0) } },
+		"Any Questions?", "The statue raised its arm."),
+	row("SC_statue_smaller", "SculptureCourt", "SC_Statue_06", "Scale", 4,
+		{ type = "Scale", params = { factor = 0.75 } },
+		"Shrinkage", "This statue shrank by a quarter."),
+	row("SC_plaque_colour", "SculptureCourt", "SC_Pedestal_04", "Recolour", 5,
+		{ type = "Recolour", params = { only = "Plaque", color = Color3.fromRGB(70, 120, 210) } },
+		"Fine Print", "The plaque changed colour."),
+	row("NH_skull_backwards", "NaturalHistory", "NH_Skeleton_01", "Rotation", 2,
+		{ type = "Rotate", params = { axis = "Y", degrees = 180, only = { "Skull", "Jaw", "EyeSocket" }, hinge = Vector3.new(5.6, 7.1, 0) } },
+		"Neck Pain", "The dinosaur's skull faced backwards."),
+	row("NH_footprints", "NaturalHistory", "NH_Diorama_01", "Extra", 2,
+		{ type = "Extra", params = { prop = "Footprints", offset = CFrame.new() } },
+		"One Way Trip", "Footprints led into the diorama."),
+	row("NH_tail_missing", "NaturalHistory", "NH_Skeleton_01", "Missing", 3,
+		{ type = "Hide", params = { only = "Tail" } },
+		"Cut Short", "The skeleton lost its tail."),
+	row("NH_moon_to_sun", "NaturalHistory", "NH_Diorama_01", "Texture", 3,
+		{ type = "Variant", params = { hide = "Moon", show = "Sun" } },
+		"Day Shift", "The moon became a sun."),
+	row("NH_glass_cracked", "NaturalHistory", "NH_FossilCase_03", "Recolour", 3,
+		{ type = "Variant", params = { show = "Crack" } },
+		"Wasn't Me", "The glass of this case was cracked."),
+	row("NH_bird_moved", "NaturalHistory", "NH_Diorama_01", "Position", 4,
+		{ type = "Move", params = { only = "Bird", offset = Vector3.new(-3.9, -1.6, 0) } },
+		"Branch Office", "The bird sat on another branch."),
+	row("NH_fossils_swapped", "NaturalHistory", "NH_FossilCase_01", "Swap", 4,
+		{ type = "Swap", params = { with = "NH_FossilCase_03" } },
+		"Mixed-Up Bones", "Two fossils traded places."),
+	row("GS_guard_mannequin", "GiftShop", "GS_Mannequin_01", "Extra", 2,
+		{ type = "Extra", params = { prop = "GuardUniform", offset = CFrame.new() } },
+		"Dressed for the Job", "The mannequin put on a guard uniform."),
+	row("GS_till_open", "GiftShop", "GS_Till_01", "Light", 3,
+		{ type = "Variant", params = { show = { "Drawer", "Glow" } } },
+		"No Sale", "The till was open and glowing."),
+	row("GS_exit_question", "GiftShop", "GS_ExitSign_01", "Text", 3,
+		{ type = "Text", params = { text = "EXIT?" } },
+		"Second Thoughts", "The EXIT sign was not so sure any more."),
+	row("GS_snow_globe", "GiftShop", "GS_SnowGlobe_01", "Behaviour", 3,
+		{ type = "Behaviour", params = { behaviour = "Snow" } },
+		"Local Weather", "The snow globe was snowing by itself."),
+	disabled(row("GS_music_box", "GiftShop", "GS_MusicBox_01", "Sound", 3, -- until its sound exists
+		{ type = "Sound", params = { behaviour = "Music" } },
+		"Night Music", "The music box was playing.")),
+	row("GS_postcards_turned", "GiftShop", "GS_Postcards_01", "Rotation", 4,
+		{ type = "Rotate", params = { axis = "Y", degrees = 90 } },
+		"Return to Sender", "The postcard rack was turned sideways."),
+	row("GS_mug_missing", "GiftShop", "GS_Mugs_01", "Count", 5,
+		{ type = "Hide", params = { only = "CornerMug" } },
+		"Coffee Break", "One mug was missing."),
 }

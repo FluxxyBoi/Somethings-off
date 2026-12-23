@@ -769,7 +769,7 @@ DataStore `PlayerData_v1`, key `player_<UserId>` (UserId keys support Roblox’s
 
 ### Analytics (AnalyticsService)
 
-- **Onboarding funnel:** spawned, card closed, loop 1 done, first tag, first vote, first reveal, shift ended, play again.
+- **Onboarding funnel:** spawned, card closed, first vote, first reveal, loop 1 done, first tag, shift ended, play again. Logging a step marks all earlier ones as done, so a tag made before loop 1 ends is logged when it ends.
 - **Economy events:** every Ticket source and sink.
 - **Custom events:** `anomaly_result` (anomalyId, detected, mode, groupSize), `mode_selected`, `curator_change`, `offer_shown`, `offer_clicked`, scare\_fired.
 - Purchases are already tracked by Roblox; don’t double-count them.

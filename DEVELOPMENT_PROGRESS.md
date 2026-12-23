@@ -5,9 +5,11 @@ Read this first when resuming, then check `git status` and the Studio place. Rul
 | Milestone | State |
 | --- | --- |
 | M0 Setup | Done, 2026-12-23 |
-| M1 Solo greybox | Built and self-tested, 2026-12-23. **Gate open: needs a first-time human tester** (vote within 75 s, finish a shift) |
+| M1 Solo greybox | Built and self-tested, 2026-12-23. **Gate open: first-time human test, deferred with M3** (vote within 75 s, finish a shift) |
 | M2 Multiplayer core | Done, 2026-12-23. Gate passed locally; see "Checked in M2" for what that covers |
-| M3 – M6 | Not started. **Stop at the M3 gate for the developer** |
+| M3 Validation | **Deferred by the developer (2026-12-23): human testing happens after all milestones.** H1–H5 and the kill rule are unmeasured, not passed |
+| M4 Content and art | In progress: part 1 (gameplay) done 2026-12-23; next art and lighting, then audio, then performance |
+| M5 – M6 | Not started |
 
 ## How to run things
 
@@ -45,21 +47,28 @@ Read this first when resuming, then check `git status` and the Studio place. Rul
 - Analytics: the calls are made in the right order, but Roblox drops Studio events, so arrival is unproven until a published build.
 - Seen once, not reproduced: a client in the Break Room still had a scripted camera. CCTV now restores the camera at once; watch for it.
 
+## M4 part 1: gameplay content
+
+- All 40 anomalies (10 per room). `GS_music_box` stays `enabled = false` until its sound exists (audio part).
+- `tools/FairnessCheck.luau` applies each anomaly to the real map and measures the changed parts from the walking path. All 40 are visible within 25 studs; the smallest is `PH_eyes_closed` at 6.9 degrees. The unit tests run it. Rerun it after every art change.
+- Swap Shift has all six transforms: Swap picks a partner exhibit, Paint opens a palette of eight named colours, Stare turns statues toward the nearest player.
+- Checked: 196 unit tests; 3 real clients (swap, paint, stare, invalid swaps refused); menu by touch on a Galaxy A06 in both orientations. Not checked by touch: choosing the swap partner and applying a colour (the bots send those requests directly).
+- Fixed: taps on the lower left of a phone screen were lost for tagging and curating, because Roblox lays an inactive button there. Fixed: spinning and staring exhibits did not return exactly to their place.
+
 ## Decisions already approved (in the GDD)
 
 Walk limit 150 s; Logbook on DPad down; Daily difficulty by loop number; Curator capped at 4 fooled points per turn; Early Key on sale only once its wing ships.
 
 ## Open questions
 
-1. Funnel order: the code logs first vote, first reveal, loop 1 done, then first tag. The GDD lists the tag earlier, but Roblox marks all earlier steps done when a later one is logged, so its order would report tags that never happened. GDD text not changed yet.
-2. "Future lighting" can no longer be chosen by scripts; `LightingStyle` replaced it. Proposed: `Realistic`, checked on mobile in M4.
-3. The remotes table lacks events for: settings changes, choosing a gift recipient, starting a Daily Shift. Proposed: add each in its milestone. (Curator Done reuses `CuratorApply`; the tutorial card counts as closed at the first walk.)
-4. Jumpscare Trap (M5): tell and disarm are approved and in the GDD. The "must have twitched once near the finder" rule is an interpretation, to confirm.
+1. "Future lighting" can no longer be chosen by scripts; `LightingStyle` replaced it. Proposed: `Realistic`, checked on mobile in M4.
+2. The remotes table lacks events for: settings changes, choosing a gift recipient, starting a Daily Shift. Proposed: add each in its milestone. (Curator Done reuses `CuratorApply`; the tutorial card counts as closed at the first walk.)
+3. Jumpscare Trap (M5): tell and disarm are approved and in the GDD. The "must have twitched once near the finder" rule is an interpretation, to confirm.
 
 ## Waiting on the developer
 
-- A first-time tester for the M1 gate.
-- Max players: the developer set 6, but Studio still reads 60. Check Creator Hub.
+- First-time testers for the M1 and M3 gates, after all milestones.
+- Nothing for max players: set to 6 live. Studio may still read 60.
 - `PlayerScriptsUseInputActionSystem`: reported enabled; scripts cannot confirm it.
 
 ## Notes for later milestones

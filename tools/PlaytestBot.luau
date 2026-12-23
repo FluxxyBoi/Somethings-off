@@ -17,8 +17,8 @@ local function look()
 	for _, model in CollectionService:GetTagged("Exhibit") do
 		local parts = {}
 		for _, d in model:GetDescendants() do
-			-- Spinning parts move every frame; the Behaviour attribute covers them.
-			if d:IsA("BasePart") and not d:FindFirstAncestor("Spinner") and not model:GetAttribute("Behaviour") then
+			-- Animated exhibits move every frame; the Behaviour attribute covers them.
+			if d:IsA("BasePart") and d.Name ~= "SecondHand" and d.Name ~= "MinuteHand" and not model:GetAttribute("Behaviour") then
 				table.insert(parts, d.Name .. tostring(d.CFrame) .. tostring(d.Size) .. tostring(d.Color) .. d.Transparency)
 			end
 		end

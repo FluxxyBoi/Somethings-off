@@ -57,7 +57,67 @@ function CuratorService.look(model: Model): string
 		table.insert(lines, `{item.Color:ToHex()} {round(item.Size.Magnitude)} {table.concat(corners, " ")}`)
 	end
 	table.sort(lines)
-	return table.concat(lines, "\n")
+	return `{table.concat(lines, "\n")}{model:GetAttribute("Behaviour")}`
+end
+
+-- How different an exhibit would look painted `color`, from 0 to about 1. Red and green are added
+-- together, so a change that only a full-colour eye can see scores low.
+function CuratorService.paintChange(model: Model, color: Color3): number
+	local total, change = 0, 0
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and part.Transparency < 0.4 then
+			local area = part.Size.X * part.Size.Y + part.Size.Y * part.Size.Z + part.Size.X * part.Size.Z
+			local old = part.Color
+			total += area
+			change += area * Vector2.new((old.R + old.G - color.R - color.G) / 2, old.B - color.B).Magnitude
+		end
+	end
+	return if total > 0 then change / total else 0
+end
+
+local function clearsPath(model: Model): boolean
+	for _, node in CollectionService:GetTagged(Config.Tag.PathNode) do
+		if Sightline.distance((node :: BasePart).Position, model) < Config.Curator.pathClearance then
+			return false
+		end
+	end
+	return true
+end
+
+-- Two exhibits may trade places if they hang or stand alike, are about the same size, look
+-- different, and neither ends up in the way.
+function CuratorService.canSwap(a: Model, b: Model): boolean
+	local Attribute = Config.Attribute
+	if
+		a == b
+		or a:GetAttribute(Attribute.SizeClass) ~= b:GetAttribute(Attribute.SizeClass)
+		or a:GetAttribute("Mount") ~= b:GetAttribute("Mount")
+	then
+		return false
+	end
+	for _, model in { a, b } do
+		local allowed = string.split(model:GetAttribute(Attribute.AllowedTransforms) :: string or "", ",")
+		if not table.find(allowed, "Swap") or not Sightline.isVisibleFromPath(model) then
+			return false
+		end
+	end
+	local _, sizeA = a:GetBoundingBox()
+	local _, sizeB = b:GetBoundingBox()
+	for _, axis in { "X", "Y", "Z" } do
+		local x, y = (sizeA :: any)[axis], (sizeB :: any)[axis]
+		if math.max(x, y) / math.max(math.min(x, y), 0.1) > Config.Curator.swapSizeRatio then
+			return false
+		end
+	end
+	local copyA, copyB = a:Clone(), b:Clone()
+	local pivotA, pivotB = a:GetPivot(), b:GetPivot()
+	copyA:PivotTo(pivotB)
+	local fair = CuratorService.look(copyA) ~= CuratorService.look(copyB) and clearsPath(copyA)
+	copyB:PivotTo(pivotA)
+	fair = fair and clearsPath(copyB)
+	copyA:Destroy()
+	copyB:Destroy()
+	return fair
 end
 
 -- Menu ids that are allowed on this exhibit, visible from the path, and look different.
@@ -70,7 +130,13 @@ function CuratorService.optionsFor(model: Model): { string }
 	local copy = model:Clone()
 	local before = CuratorService.look(copy)
 	for _, item in CuratorMenu.items do
-		if table.find(allowed, item.transform) then
+		if item.transform == "Swap" then
+			if (model:GetAttribute(Config.Attribute.SwapWith) or "") ~= "" then
+				table.insert(options, item.id)
+			end
+		elseif item.color and CuratorService.paintChange(copy, item.color) < Config.Curator.minPaintChange then
+			continue
+		elseif table.find(allowed, item.transform) then
 			local row = CuratorMenu.transformFor(item, copy)
 			local transform = Transforms.get(row.type)
 			transform.apply(copy, row.params, { find = AnomalyService.find } :: any)
@@ -84,21 +150,31 @@ function CuratorService.optionsFor(model: Model): { string }
 	return options
 end
 
-local function options(model: Instance): { string }
-	local text = model:GetAttribute(Config.Attribute.CuratorOptions)
+local function listOf(model: Instance, attribute: string): { string }
+	local text = model:GetAttribute(attribute)
 	return if type(text) == "string" and text ~= "" then string.split(text, ",") else {}
 end
 
-local function change(current: Turn, itemId: string, model: Model): boolean
+local function options(model: Instance): { string }
+	return listOf(model, Config.Attribute.CuratorOptions)
+end
+
+local function change(current: Turn, itemId: string, model: Model, with: string?): boolean
 	local item = CuratorMenu.get(itemId)
 	local exhibitId = model:GetAttribute(Config.Attribute.ExhibitId) :: string
 	if not item or current.made >= Config.Curator.maxChanges or not table.find(options(model), itemId) then
 		return false
 	end
+	if (item.transform == "Swap") ~= (with ~= nil) then
+		return false
+	end
+	if with and not table.find(listOf(model, Config.Attribute.SwapWith), with) then
+		return false
+	end
 	local applied = AnomalyService.apply({
 		id = `curator_{itemId}`,
 		exhibit = exhibitId,
-		transform = CuratorMenu.transformFor(item, model),
+		transform = CuratorMenu.transformFor(item, model, with),
 		logName = item.title,
 		reveal = item.detail,
 	})
@@ -147,7 +223,10 @@ function CuratorService.finish(): boolean
 		random:Shuffle(candidates)
 		for _, model in candidates do
 			local list = options(model)
-			if change(current, list[random:NextInteger(1, #list)], model :: Model) then
+			local itemId = list[random:NextInteger(1, #list)]
+			local partners = listOf(model, Config.Attribute.SwapWith)
+			local with = if itemId == "Swap" then partners[random:NextInteger(1, #partners)] else nil
+			if change(current, itemId, model :: Model, with) then
 				break
 			end
 		end
@@ -162,7 +241,15 @@ function CuratorService.Init(modules: { [string]: any })
 end
 
 function CuratorService.Start()
-	for _, model in CollectionService:GetTagged(Config.Tag.Exhibit) do
+	local exhibits = CollectionService:GetTagged(Config.Tag.Exhibit)
+	for _, model in exhibits do
+		local partners = {}
+		for _, other in exhibits do
+			if CuratorService.canSwap(model :: Model, other :: Model) then
+				table.insert(partners, other:GetAttribute(Config.Attribute.ExhibitId) :: string)
+			end
+		end
+		model:SetAttribute(Config.Attribute.SwapWith, table.concat(partners, ","))
 		model:SetAttribute(Config.Attribute.CuratorOptions, table.concat(CuratorService.optionsFor(model :: Model), ","))
 	end
 	RemoteGuard.listen("CuratorApply", function(player, itemId: string, exhibitIds: { string })
@@ -173,9 +260,9 @@ function CuratorService.Start()
 		Activity.touch(player)
 		if itemId == "Done" then
 			current.done = canFinish(current)
-		elseif #exhibitIds == 1 then
+		else
 			local model = AnomalyService.find(exhibitIds[1])
-			if model and change(current, itemId, model) then
+			if model and change(current, itemId, model, exhibitIds[2]) then
 				current.onChange()
 			end
 		end

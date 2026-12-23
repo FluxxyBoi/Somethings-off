@@ -10,13 +10,16 @@ local RevealController = {}
 
 local RED, GREEN = Color3.fromRGB(255, 120, 110), Color3.fromRGB(120, 220, 150)
 
+local AnomalyFXController: any
 local gui: any
 
 local function addModel(view: ViewportFrame, source: Model): (Vector3, Vector3, CFrame)
 	local copy = source:Clone()
 	copy.Parent = view
 	local box, size = copy:GetBoundingBox()
-	return box.Position - size / 2, box.Position + size / 2, copy:GetPivot()
+	local low, high, pivot = box.Position - size / 2, box.Position + size / 2, copy:GetPivot()
+	AnomalyFXController.animate(copy)
+	return low, high, pivot
 end
 
 local function clearViews()
@@ -113,7 +116,8 @@ local function show(data: any)
 	end
 end
 
-function RevealController.Init(_modules: { [string]: any })
+function RevealController.Init(modules: { [string]: any })
+	AnomalyFXController = modules.AnomalyFXController
 	gui = (Players.LocalPlayer :: any):WaitForChild("PlayerGui"):WaitForChild("Reveal")
 end
 

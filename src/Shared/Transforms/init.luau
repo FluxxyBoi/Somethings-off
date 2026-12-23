@@ -13,9 +13,11 @@ export type Transform = {
 
 local Transforms = {}
 
+local HELPERS = { "Snapshot", "Pick" }
+
 function Transforms.get(name: string): Transform
 	local module = script:FindFirstChild(name)
-	assert(module and name ~= "Snapshot", `Unknown transform "{name}"`)
+	assert(module and not table.find(HELPERS, name), `Unknown transform "{name}"`)
 	return (require :: any)(module)
 end
 

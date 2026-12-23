@@ -20,11 +20,24 @@ local gui: any
 local highlight: Highlight
 local active = false
 local selected: Model? = nil
+local step = "change" -- what the menu asks for: "change", "colour", or "partner" for Swap
 local status = { left = 0, canFinish = false }
 
-local function options(model: Model): { string }
-	local text = model:GetAttribute(Config.Attribute.CuratorOptions)
+local function listOf(model: Model, attribute: string): { string }
+	local text = model:GetAttribute(attribute)
 	return if type(text) == "string" and text ~= "" then string.split(text, ",") else {}
+end
+
+local function options(model: Model): { string }
+	return listOf(model, Config.Attribute.CuratorOptions)
+end
+
+local function setUsable(button: any, usable: boolean)
+	button.Active = usable
+	button.AutoButtonColor = usable
+	button.Selectable = usable
+	button.BackgroundTransparency = if usable then 0 else 0.7
+	button.TextTransparency = if usable then 0 else 0.6
 end
 
 local function refresh()
@@ -34,18 +47,20 @@ local function refresh()
 	highlight.Enabled = selected ~= nil
 	panel.Help.Text = if status.left == 0
 		then "No changes left. Press Done."
+		elseif step == "partner" then "Pick the exhibit to swap it with"
+		elseif step == "colour" then "Pick a colour"
 		elseif selected then `Change this exhibit ({status.left} left)`
 		else `Pick an exhibit to change ({status.left} left)`
-	panel.Changes.Visible = selected ~= nil and status.left > 0 -- keep small screens clear while picking
+	-- Hidden while picking, to keep small screens clear.
+	panel.Changes.Visible = selected ~= nil and status.left > 0 and step == "change"
+	panel.Colours.Visible = selected ~= nil and status.left > 0 and step == "colour"
+	local canPaint = false
 	for _, item in CuratorMenu.items do
-		local button = panel.Changes[item.id]
 		local usable = status.left > 0 and table.find(list, item.id) ~= nil
-		button.Active = usable
-		button.AutoButtonColor = usable
-		button.Selectable = usable
-		button.BackgroundTransparency = if usable then 0 else 0.7
-		button.TextTransparency = if usable then 0 else 0.6
+		setUsable(if item.color then panel.Colours[item.id] else panel.Changes[item.id], usable)
+		canPaint = canPaint or (usable and item.color ~= nil)
 	end
+	setUsable(panel.Changes.Paint, canPaint)
 	panel.Done.Active = status.canFinish
 	panel.Done.BackgroundTransparency = if status.canFinish then 0 else 0.7
 	panel.Done.Text = if status.left == Config.Curator.maxChanges and status.canFinish then "Done (bluff: change nothing)" else "Done"
@@ -58,6 +73,7 @@ local function onState(state: any)
 	if active and state.curating then
 		if not wasActive or state.curating.left ~= status.left then
 			selected = nil
+			step = "change"
 		end
 		status = state.curating
 		refresh()
@@ -101,7 +117,7 @@ function CuratorController.Init(modules: { [string]: any })
 	InputController = modules.InputController
 	gui = (Players.LocalPlayer :: any):WaitForChild("PlayerGui"):WaitForChild("Curator")
 	highlight = Instance.new("Highlight")
-	highlight.FillTransparency = 0.7
+	highlight.FillTransparency = 1 -- a tint would look like paint
 	highlight.OutlineColor = Color3.fromRGB(255, 205, 90)
 	highlight.Enabled = false
 	highlight.Parent = Workspace
@@ -112,20 +128,53 @@ function CuratorController.Start()
 	InputController.onDeviceChanged(place)
 	;(Workspace.CurrentCamera :: Camera):GetPropertyChangedSignal("ViewportSize"):Connect(place)
 	InputController.onPoint("Tag", function(point)
-		if active then
+		if not active then
+			return
+		end
+		local first = selected
+		if step == "partner" and first then
+			local partners = listOf(first, Config.Attribute.SwapWith)
+			local partner = ExhibitPicker.at(point, PICK_DISTANCE, function(model)
+				return table.find(partners, model:GetAttribute(Config.Attribute.ExhibitId) :: string) ~= nil
+			end)
+			step = "change"
+			if partner then
+				Net.get("CuratorApply"):FireServer("Swap", {
+					first:GetAttribute(Config.Attribute.ExhibitId),
+					partner:GetAttribute(Config.Attribute.ExhibitId),
+				})
+			end
+		else
+			step = "change"
 			selected = ExhibitPicker.at(point, PICK_DISTANCE, function(model)
 				return #options(model) > 0
 			end)
-			refresh()
 		end
+		refresh()
 	end)
 	for _, item in CuratorMenu.items do
-		gui.Panel.Changes[item.id].Activated:Connect(function()
-			if active and selected and table.find(options(selected), item.id) then
+		local button = if item.color then gui.Panel.Colours[item.id] else gui.Panel.Changes[item.id]
+		button.Activated:Connect(function()
+			if not active or not selected or not table.find(options(selected), item.id) then
+				return
+			elseif item.id == "Swap" then
+				step = "partner"
+				refresh()
+			else
 				Net.get("CuratorApply"):FireServer(item.id, { selected:GetAttribute(Config.Attribute.ExhibitId) })
 			end
 		end)
 	end
+	gui.Panel.Changes.Paint.Activated:Connect(function()
+		if active and selected and gui.Panel.Changes.Paint.Active then
+			step = "colour"
+			refresh()
+		end
+	end)
+	gui.Panel.Colours.Back.Activated:Connect(function()
+		step = "change"
+		refresh()
+	end)
 	gui.Panel.Done.Activated:Connect(function()
 		if active and status.canFinish then
 			Net.get("CuratorApply"):FireServer("Done", {})

@@ -210,22 +210,38 @@ return function()
 		Color3.fromRGB(190, 90, 60), Color3.fromRGB(70, 110, 140), Color3.fromRGB(210, 170, 80),
 		Color3.fromRGB(90, 130, 90), Color3.fromRGB(140, 90, 150), Color3.fromRGB(200, 130, 140),
 	}
+	local hidden = { Transparency = 1, CanCollide = false, CanQuery = false } -- spare parts for Variant
+	local function painting(m, o, i)
+		local function at(x, y, depth)
+			return o * CFrame.new(x, y, -depth)
+		end
+		local sky, ground = PALETTE[(i - 1) % 6 + 1], PALETTE[(i + 1) % 6 + 1]
+		local x = (i % 3 - 1) * 0.4
+		part(m, "Backing", Vector3.new(3.4, 4.4, 0.1), at(0, 0, 0.12), DARK)
+		for _, side in { -1, 1 } do
+			part(m, "Frame", Vector3.new(0.35, 5, 0.4), at(side * 1.85, 0, 0.1), GOLD)
+			part(m, "Frame", Vector3.new(4.05, 0.35, 0.4), at(0, side * 2.35, 0.1), GOLD)
+		end
+		part(m, "Canvas", Vector3.new(3.4, 4.4, 0.1), at(0, 0, 0.2), sky:Lerp(CREAM, 0.45))
+		part(m, "Ground", Vector3.new(3.4, 1.3, 0.1), at(0, -1.55, 0.25), ground)
+		part(m, "Body", Vector3.new(1.5 + i % 3 * 0.3, 1.8, 0.1), at(x, -0.6, 0.3), PALETTE[(i + 3) % 6 + 1])
+		local skin = Color3.fromRGB(230, 190, 160):Lerp(Color3.fromRGB(120, 80, 60), i % 4 / 3)
+		part(m, "Head", Vector3.new(0.1, 1.5, 1.5), at(x, 0.95, 0.35) * CFrame.Angles(0, math.rad(90), 0), skin, { Shape = Enum.PartType.Cylinder })
+		part(m, "Mouth", Vector3.new(0.45, 0.08, 0.04), at(x, 0.55, 0.42), DARK)
+		for _, side in { -0.32, 0.32 } do
+			local turned = CFrame.Angles(0, math.rad(90), 0)
+			part(m, "Eye", Vector3.new(0.04, 0.42, 0.42), at(x + side, 1.1, 0.42) * turned, Color3.new(1, 1, 1), { Shape = Enum.PartType.Cylinder })
+			part(m, "Pupil", Vector3.new(0.04, 0.2, 0.2), at(x + side, 1.1, 0.45) * turned, DARK, { Shape = Enum.PartType.Cylinder })
+			part(m, "Lid", Vector3.new(0.44, 0.1, 0.04), at(x + side, 1.02, 0.43), DARK, hidden)
+		end
+	end
 	for i = 1, 12 do
 		local north = i <= 6
 		local column = if north then i else 13 - i
 		local pos = Vector3.new(39.5 + column * 6, 6, if north then 0.8 else 29.2)
 		local origin = CFrame.lookAt(pos, pos + Vector3.new(0, 0, if north then 1 else -1))
 		exhibit("PortraitHall", string.format("PH_Portrait_%02d", i), "M", PROP, origin, function(m, o)
-			local function at(x, y, depth)
-				return o * CFrame.new(x, y, -depth)
-			end
-			local sky, ground = PALETTE[(i - 1) % 6 + 1], PALETTE[(i + 1) % 6 + 1]
-			part(m, "Frame", Vector3.new(4, 5, 0.3), at(0, 0, 0), GOLD)
-			part(m, "Canvas", Vector3.new(3.4, 4.4, 0.1), at(0, 0, 0.2), sky:Lerp(CREAM, 0.45))
-			part(m, "Ground", Vector3.new(3.4, 1.3, 0.1), at(0, -1.55, 0.25), ground)
-			part(m, "Body", Vector3.new(1.5 + i % 3 * 0.3, 1.8, 0.1), at((i % 3 - 1) * 0.4, -0.6, 0.3), PALETTE[(i + 3) % 6 + 1])
-			part(m, "Head", Vector3.new(0.1, 1.1, 1.1), at((i % 3 - 1) * 0.4, 0.85, 0.35) * CFrame.Angles(0, math.rad(90), 0),
-				Color3.fromRGB(230, 190, 160), { Shape = Enum.PartType.Cylinder })
+			painting(m, o, i)
 		end)
 	end
 	for _, model in map.PortraitHall.Exhibits:GetChildren() do
@@ -241,7 +257,11 @@ return function()
 		part(m, "Face", Vector3.new(0.4, 3, 3), o * CFrame.Angles(0, math.rad(90), 0), CREAM, { Shape = Enum.PartType.Cylinder })
 		part(m, "HourHand", Vector3.new(0.2, 0.9, 0.1), o * CFrame.new(0, 0.4, -0.25), DARK)
 		part(m, "MinuteHand", Vector3.new(1.3, 0.12, 0.1), o * CFrame.new(0.6, 0, -0.25), DARK)
-	end):SetAttribute("Mount", "Wall")
+		part(m, "SecondHand", Vector3.new(0.08, 1.3, 0.06), o * CFrame.new(0, 0.55, -0.32), RED)
+	end)
+	local clock = map.PortraitHall.Exhibits.PH_Clock_01
+	clock:SetAttribute("Mount", "Wall")
+	clock:SetAttribute("Idle", "Clock") -- always runs; see AnomalyFXController
 
 	local function rope(room, id, origin)
 		exhibit(room, id, "M", PROP, origin, function(m, o)
@@ -257,6 +277,24 @@ return function()
 	rope("SculptureCourt", "SC_Rope_01", CFrame.new(98, 0, 8.5))
 
 	-- Statues: a shared body, with a different pose piece so each has its own silhouette.
+	local function statue(m, o, i)
+		local tint = MARBLE:Lerp(Color3.fromRGB(150, 160, 175), (i % 3) * 0.25)
+		part(m, "Body", Vector3.new(1.5, 2.6, 0.9), o * CFrame.new(0, 1.3, 0), tint)
+		part(m, "Head", Vector3.one * 1.2, o * CFrame.new(0, 3.2, 0), tint, ball)
+		part(m, "Nose", Vector3.new(0.25, 0.25, 0.4), o * CFrame.new(0, 3.2, -0.65), tint)
+		for _, side in { -0.25, 0.25 } do
+			part(m, "Eye", Vector3.one * 0.2, o * CFrame.new(side, 3.4, -0.5), DARK, ball)
+		end
+		part(m, "ArmLeft", Vector3.new(0.45, 1.9, 0.5), o * CFrame.new(-1, 1.6, 0), tint)
+		part(m, "ArmRight", Vector3.new(0.45, 0.5, 1.6), o * CFrame.new(1, 2.1, -0.5), tint)
+		if i % 3 == 1 then
+			part(m, "Hat", Vector3.new(1.5, 0.5, 1.5), o * CFrame.new(0, 3.9, 0), tint)
+		elseif i % 3 == 2 then
+			part(m, "Cape", Vector3.new(2, 2.8, 0.2), o * CFrame.new(0, 1.4, 0.6), tint)
+		else
+			part(m, "Shield", Vector3.new(0.2, 1.6, 1.4), o * CFrame.new(-1.3, 1.6, -0.2), tint)
+		end
+	end
 	local pedestals = { { 86, 4.5 }, { 94, 4.5 }, { 102, 4.5 }, { 110, 4.5 }, { 85, 25.5 }, { 93, 25.5 }, { 101, 25.5 }, { 117, 15 } }
 	for i, at in pedestals do
 		local base = Vector3.new(at[1], 0, at[2])
@@ -268,19 +306,7 @@ return function()
 		if i < 8 then
 			local top = base + Vector3.new(0, 2.4, 0)
 			exhibit("SculptureCourt", "SC_Statue_0" .. i, "M", STATUE, CFrame.lookAt(top, top + facing), function(m, o)
-				local tint = MARBLE:Lerp(Color3.fromRGB(150, 160, 175), (i % 3) * 0.25)
-				part(m, "Body", Vector3.new(1.5, 2.6, 0.9), o * CFrame.new(0, 1.3, 0), tint)
-				part(m, "Head", Vector3.one * 1.2, o * CFrame.new(0, 3.2, 0), tint, ball)
-				part(m, "Nose", Vector3.new(0.25, 0.25, 0.4), o * CFrame.new(0, 3.2, -0.65), tint)
-				part(m, "ArmLeft", Vector3.new(0.45, 1.9, 0.5), o * CFrame.new(-1, 1.6, 0), tint)
-				part(m, "ArmRight", Vector3.new(0.45, 0.5, 1.6), o * CFrame.new(1, 2.1, -0.5), tint)
-				if i % 3 == 1 then
-					part(m, "Hat", Vector3.new(1.5, 0.5, 1.5), o * CFrame.new(0, 3.9, 0), tint)
-				elseif i % 3 == 2 then
-					part(m, "Cape", Vector3.new(2, 2.8, 0.2), o * CFrame.new(0, 1.4, 0.6), tint)
-				else
-					part(m, "Shield", Vector3.new(0.2, 1.6, 1.4), o * CFrame.new(-1.3, 1.6, -0.2), tint)
-				end
+				statue(m, o, i)
 			end)
 		end
 	end
@@ -293,7 +319,10 @@ return function()
 			part(m, "Rib", Vector3.new(0.3, 2, 2), o * CFrame.new(x, 4, 0), BONE)
 		end
 		part(m, "Neck", Vector3.new(2.6, 0.6, 0.6), o * CFrame.new(4.3, 6, 0) * CFrame.Angles(0, 0, math.rad(50)), BONE)
-		part(m, "Skull", Vector3.new(2.4, 1.3, 1.3), o * CFrame.new(6, 7.1, 0), BONE)
+		part(m, "Skull", Vector3.new(1.4, 1.4, 1.4), o * CFrame.new(5.6, 7.2, 0), BONE)
+		part(m, "Skull", Vector3.new(1.5, 0.6, 1), o * CFrame.new(6.9, 7.2, 0), BONE)
+		part(m, "Jaw", Vector3.new(1.4, 0.25, 0.9), o * CFrame.new(6.8, 6.6, 0) * CFrame.Angles(0, 0, math.rad(-10)), BONE)
+		part(m, "EyeSocket", Vector3.new(0.4, 0.4, 1.45), o * CFrame.new(5.9, 7.5, 0), DARK)
 		part(m, "Tail", Vector3.new(4, 0.5, 0.5), o * CFrame.new(-5.2, 4.2, 0) * CFrame.Angles(0, 0, math.rad(25)), BONE)
 		for _, x in { -2, 2 } do
 			part(m, "Leg", Vector3.new(0.6, 4.2, 0.6), o * CFrame.new(x, 2.9, 0.9), BONE)
@@ -305,9 +334,27 @@ return function()
 		exhibit("NaturalHistory", "NH_FossilCase_0" .. i, "M", PROP, CFrame.lookAt(pos, pos - Vector3.xAxis), function(m, o)
 			part(m, "Table", Vector3.new(4, 2.6, 2.6), o * CFrame.new(0, 1.3, 0), WOOD)
 			part(m, "Glass", Vector3.new(3.8, 2, 2.4), o * CFrame.new(0, 3.6, 0), Color3.fromRGB(190, 220, 230), { Transparency = 0.8, Material = Enum.Material.Glass })
-			local spin = CFrame.Angles(0, math.rad(90), math.rad(i * 30))
-			part(m, "Fossil", Vector3.new(0.5, 1.6, 1.6), o * CFrame.new(-0.4, 3.5, 0) * spin, BONE, { Shape = Enum.PartType.Cylinder })
-			part(m, "Fossil", Vector3.new(1.5, 0.35, 0.35), o * CFrame.new(0.9, 3 + i * 0.2, 0), BONE)
+			-- 1: ammonite, 2: bone, 3: footprint slab
+			local turned = CFrame.Angles(0, math.rad(90), 0)
+			if i == 1 then
+				for ring, width in { 1.7, 1.1, 0.5 } do
+					part(m, "Fossil", Vector3.new(0.3 + ring * 0.12, width, width), o * CFrame.new(ring * 0.08, 3.55, 0) * turned,
+						BONE:Lerp(WOOD, ring % 2 * 0.4), { Shape = Enum.PartType.Cylinder })
+				end
+			elseif i == 2 then
+				part(m, "Fossil", Vector3.new(2.2, 0.4, 0.4), o * CFrame.new(0, 3.3, 0), BONE)
+				for _, end_ in { { -1.1, 3.5 }, { -1.1, 3.1 }, { 1.1, 3.5 }, { 1.1, 3.1 } } do
+					part(m, "Fossil", Vector3.one * 0.6, o * CFrame.new(end_[1], end_[2], 0), BONE, ball)
+				end
+			else
+				part(m, "Fossil", Vector3.new(2.4, 1.6, 0.3), o * CFrame.new(0, 3.5, 0), BONE:Lerp(WOOD, 0.5))
+				for toe = -1, 1 do
+					part(m, "Fossil", Vector3.new(0.25, 0.9, 0.1), o * CFrame.new(toe * 0.3, 3.65, -0.18) * CFrame.Angles(0, 0, math.rad(toe * -28)), DARK)
+				end
+			end
+			for _, crack in { { 0, 3.7, 35, 2 }, { -0.5, 3.3, -40, 1.5 }, { 0.6, 4, -15, 1.4 }, { 0.5, 3.2, 70, 1.1 } } do
+				part(m, "Crack", Vector3.new(crack[4], 0.09, 0.05), o * CFrame.new(crack[1], crack[2], -1.24) * CFrame.Angles(0, 0, math.rad(crack[3])), Color3.new(1, 1, 1), hidden)
+			end
 		end)
 	end
 	exhibit("NaturalHistory", "NH_Butterflies_01", "M", "Recolour,Hide", CFrame.lookAt(Vector3.new(93, 5.5, 30.8), Vector3.new(93, 5.5, 60)), function(m, o)
@@ -324,7 +371,9 @@ return function()
 		part(m, "Back", Vector3.new(9, 7, 0.3), o * CFrame.new(0, 4, 1.2), Color3.fromRGB(35, 45, 85))
 		part(m, "Ground", Vector3.new(9, 1, 2.6), o * CFrame.new(0, 0.5, 0), Color3.fromRGB(75, 90, 55))
 		part(m, "Moon", Vector3.new(0.2, 1.6, 1.6), o * CFrame.new(2.6, 6, 1) * CFrame.Angles(0, math.rad(90), 0), CREAM, { Shape = Enum.PartType.Cylinder })
+		part(m, "Sun", Vector3.new(0.25, 2.2, 2.2), o * CFrame.new(2.6, 6, 0.95) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(255, 190, 40), { Shape = Enum.PartType.Cylinder, Transparency = 1, CanCollide = false, CanQuery = false })
 		part(m, "Trunk", Vector3.new(0.6, 5, 0.6), o * CFrame.new(-2, 3.4, 0), WOOD)
+		part(m, "Branch", Vector3.new(2.2, 0.3, 0.3), o * CFrame.new(-3.2, 2.8, 0), WOOD)
 		part(m, "Branch", Vector3.new(3, 0.3, 0.3), o * CFrame.new(-0.6, 4.4, 0), WOOD)
 		part(m, "Bird", Vector3.new(1, 0.8, 0.7), o * CFrame.new(0.4, 5, 0), Color3.fromRGB(190, 90, 60))
 	end)
@@ -369,7 +418,7 @@ return function()
 		part(m, "Table", Vector3.new(5, 2.6, 4), o * CFrame.new(0, 1.3, 0), WOOD)
 		for row = 0, 2 do
 			for i = 0, 2 - row do
-				part(m, "Mug", Vector3.new(1, 0.9, 0.9), o * CFrame.new((i - (2 - row) / 2) * 1.1, 3.1 + row, 0) * CFrame.Angles(0, 0, math.rad(90)),
+				part(m, if row == 0 and i == 0 then "CornerMug" else "Mug", Vector3.new(1, 0.9, 0.9), o * CFrame.new((i - (2 - row) / 2) * 1.1, 3.1 + row, 0) * CFrame.Angles(0, 0, math.rad(90)),
 					PALETTE[row + 1], { Shape = Enum.PartType.Cylinder })
 			end
 		end
@@ -383,6 +432,10 @@ return function()
 	exhibit("GiftShop", "GS_Till_01", "S", PROP, CFrame.new(47, 0, 54), function(m, o)
 		part(m, "Counter", Vector3.new(8, 3, 2.4), o * CFrame.new(0, 1.5, 0), WOOD)
 		part(m, "Till", Vector3.new(1.8, 1.3, 1.5), o * CFrame.new(0, 3.65, 0), DARK)
+		local drawer = part(m, "Drawer", Vector3.new(1.6, 0.35, 1.3), o * CFrame.new(0, 3.3, -1.2), Color3.fromRGB(255, 220, 110), { Material = Enum.Material.Neon, Transparency = 1, CanCollide = false, CanQuery = false })
+		local glow = Instance.new("PointLight")
+		glow.Name, glow.Range, glow.Brightness, glow.Color, glow.Enabled = "Glow", 9, 1.6, Color3.fromRGB(255, 210, 110), false
+		glow.Parent = drawer
 	end)
 	exhibit("GiftShop", "GS_SnowGlobe_01", "S", PROP, CFrame.new(44.5, 3, 54), function(m, o)
 		part(m, "Base", Vector3.new(1.2, 0.4, 1.2), o * CFrame.new(0, 0.2, 0), WOOD)
@@ -442,6 +495,25 @@ return function()
 		part(m, "Beak", Vector3.new(0.9, 0.35, 0.8), Vector3.new(0, 3.6, -2.1), Color3.fromRGB(240, 130, 30))
 		part(m, "EyeLeft", Vector3.one * 0.35, Vector3.new(-0.5, 4.1, -1.7), DARK, ball)
 		part(m, "EyeRight", Vector3.one * 0.35, Vector3.new(0.5, 4.1, -1.7), DARK, ball)
+	end)
+	prop("ExtraPainting", function(m)
+		painting(m, CFrame.identity, 14)
+	end)
+	prop("ExtraStatue", function(m)
+		statue(m, CFrame.identity, 9)
+	end)
+	prop("Footprints", function(m)
+		-- From the path to the diorama, which faces -Z in its own frame.
+		for i = 0, 6 do
+			part(m, "Print", Vector3.new(0.7, 0.06, 1.3), CFrame.new(if i % 2 == 0 then -0.55 else 0.55, 0.04, -2 - i * 1.15), Color3.fromRGB(205, 195, 165), { CanCollide = false })
+		end
+	end)
+	prop("GuardUniform", function(m)
+		local navy = Color3.fromRGB(35, 50, 95)
+		part(m, "Jacket", Vector3.new(2, 2.5, 1.2), Vector3.new(0, 3.6, 0), navy)
+		part(m, "Badge", Vector3.new(0.4, 0.4, 0.1), Vector3.new(-0.5, 4.2, -0.63), GOLD)
+		part(m, "CapTop", Vector3.new(1.5, 0.5, 1.5), Vector3.new(0, 6.1, 0), navy)
+		part(m, "CapPeak", Vector3.new(1.3, 0.12, 0.6), Vector3.new(0, 5.9, -0.95), DARK)
 	end)
 	prop("TrafficCone", function(m)
 		local orange = Color3.fromRGB(240, 110, 30)

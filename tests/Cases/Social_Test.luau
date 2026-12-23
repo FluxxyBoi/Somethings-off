@@ -63,9 +63,37 @@ return function(t)
 		expect.truthy(CuratorService.look(round) ~= before)
 	end)
 
+	t.test("all six base transforms are offered somewhere, and swaps work both ways", function()
+		local offered = {}
+		for _, model in exhibits do
+			for _, id in optionsOf(model) do
+				offered[CuratorMenu.get(id).transform] = true
+			end
+			for _, id in string.split(model:GetAttribute("SwapWith") or "", ",") do
+				if id ~= "" then
+					local back = string.split(AnomalyService.find(id):GetAttribute("SwapWith"), ",")
+					expect.truthy(table.find(back, model:GetAttribute("ExhibitId")))
+				end
+			end
+		end
+		expect.deepEqual(offered, { Rotate = true, Scale = true, Hide = true, Swap = true, Recolour = true, FacePlayer = true })
+	end)
+
+	t.test("paint must be visible without telling red from green", function()
+		local model = Instance.new("Model")
+		local part = Instance.new("Part")
+		part.Color = Color3.new(0.8, 0.2, 0.2)
+		part.Parent = model
+		expect.truthy(CuratorService.paintChange(model, Color3.new(0.2, 0.8, 0.2)) < 0.1)
+		expect.truthy(CuratorService.paintChange(model, Color3.new(0.2, 0.3, 0.9)) > 0.2)
+	end)
+
 	t.test("no Curator change blocks the walking path", function()
 		for _, model in exhibits do
 			for _, id in optionsOf(model) do
+				if id == "Swap" then
+					continue -- CuratorService.canSwap checks both places
+				end
 				local copy = model:Clone()
 				CollectionService:RemoveTag(copy, "Exhibit")
 				local row = CuratorMenu.transformFor(CuratorMenu.get(id), copy)
