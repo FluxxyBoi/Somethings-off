@@ -47,29 +47,68 @@ local function fillViews(folder: Instance)
 	end
 end
 
+local VERDICTS: { [string]: { text: string, color: Color3 } } = {
+	right = { text = "✓ Right call!", color = GREEN },
+	wrong = { text = "× Wrong call. Strike!", color = RED },
+	changed = { text = "Something changed!", color = RED },
+	bluff = { text = "It was a bluff!", color = GREEN },
+}
+
+local function pointsText(data: any): string
+	if data.points == nil then
+		return ""
+	elseif data.isCurator and data.points == 0 then
+		return if data.verdict == "bluff" then "Not enough of them fell for it. +0" else "Too obvious! +0"
+	elseif data.isCurator then
+		return `You fooled them for +{data.points}`
+	elseif data.exact > 0 then
+		return `You spotted it! +{data.points}`
+	elseif data.loneWolf then
+		return `Lone Wolf! +{data.points}`
+	end
+	return `+{data.points}`
+end
+
+local shownId = 0
+
 local function show(data: any)
+	shownId += 1
+	local id = shownId
 	local panel = gui.Panel
 	clearViews()
-	panel.Verdict.Text = if data.groupCorrect then "✓ Right call!" else "× Wrong call. Strike!"
-	panel.Verdict.TextColor3 = if data.groupCorrect then GREEN else RED
-	panel.Views.Visible = data.anomaly ~= nil
-	if data.anomaly then
-		panel.Title.Text = `“{data.anomaly.logName}”`
-		panel.Detail.Text = data.anomaly.reveal
-	else
-		panel.Title.Text = "Nothing changed"
-		panel.Detail.Text = "The gallery was exactly as you left it."
-	end
-	local mine = if data.yourVote == nil
-		then "You didn't vote"
+	local verdict = VERDICTS[data.verdict]
+	panel.Verdict.Text = verdict.text
+	panel.Verdict.TextColor3 = verdict.color
+	panel.Views.Visible = #data.changes > 0
+	panel.Title.Text = "Nothing changed"
+	panel.Detail.Text = "The gallery was exactly as you left it."
+	local mine = if data.isCurator or data.points == nil
+		then ""
+		elseif data.yourVote == nil then "You didn't vote"
 		elseif data.yourVote == data.correctDoor then "You were right"
 		else "You were wrong"
 	panel.Votes.Text = `× {data.red}   ✓ {data.green}   {mine}`
+	panel.Points.Text = pointsText(data)
 	gui.Enabled = true
-	if data.anomaly then
-		local folder = ReplicatedStorage:WaitForChild("RevealModels", 3)
+	if #data.changes == 0 then
+		return
+	end
+	local root = ReplicatedStorage:WaitForChild("RevealModels", 3)
+	for index, change in data.changes do
+		if shownId ~= id or not gui.Enabled then
+			return
+		end
+		panel.Title.Text = `“{change.logName}”`
+		panel.Detail.Text = if #change.foundBy > 0
+			then `{change.reveal} Tagged by {table.concat(change.foundBy, ", ")}.`
+			else `{change.reveal} Nobody tagged it.`
+		local folder = root and root:WaitForChild(tostring(index), 3)
 		if folder then
+			clearViews()
 			fillViews(folder)
+		end
+		if index < #data.changes then
+			task.wait(data.seconds / #data.changes)
 		end
 	end
 end
@@ -82,6 +121,7 @@ function RevealController.Start()
 	Net.onClient("RevealData", show)
 	Net.onClient("StateUpdate", function(state)
 		if state.phase ~= "Reveal" then
+			shownId += 1
 			gui.Enabled = false
 			clearViews()
 		end

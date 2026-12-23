@@ -57,7 +57,11 @@ Net.ClientToServer = {
 	CuratorApply = {
 		rate = 4,
 		burst = 4,
+		-- transformId is a CuratorMenu id. "Done" with an empty list ends the turn.
 		check = function(transformId, exhibitIds)
+			if transformId == "Done" then
+				return type(exhibitIds) == "table" and next(exhibitIds) == nil
+			end
 			return isId(transformId) and isExhibitList(exhibitIds)
 		end,
 	},

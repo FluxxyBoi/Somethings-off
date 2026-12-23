@@ -461,6 +461,9 @@ Jumpscares are sold as pranks between players: short, comic, and never able to c
 - The trap counts as one of the Curator’s 1–2 changes and scores exactly like any other change: found or missed. The scare itself earns no points, so owning the Scare Kit gives no scoring advantage.
 - A finder who tags the trapped exhibit before entering its trigger radius disarms it and gets the normal exact-tag points.
 - The trap fires once per finder per loop.
+- **The tell:** every 4–7 seconds the trapped exhibit briefly twitches or shifts, with a quiet spatial creak. Both are slightly stronger at close range. No outlines or glow.
+- **Fair warning:** the trap cannot fire on a finder until it has twitched at least once while that finder was close enough to tag it.
+- **Disarmed:** a small dust puff plays and the twitching and creaking stop.
 
 **Scare a Guard rules**
 

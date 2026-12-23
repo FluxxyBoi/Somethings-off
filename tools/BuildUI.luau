@@ -68,7 +68,7 @@ return function()
 	-- HUD
 	local hud = screen("HUD", 1, true)
 	local top = make("Frame", hud, {
-		Name = "Top", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(190, 60),
+		Name = "Top", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(176, 60),
 		BackgroundColor3 = INK, BackgroundTransparency = 0.25, Visible = false,
 	})
 	round(top, 12)
@@ -97,6 +97,68 @@ return function()
 	make("UIPadding", caption, { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) })
 	round(caption, 10)
 
+	text(hud, "Status", 18, {
+		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 100), Size = UDim2.new(0.8, 0, 0, 26),
+		TextStrokeTransparency = 0.4, Visible = false,
+	})
+	text(hud, "TagsLeft", 16, {
+		Position = UDim2.fromOffset(12, 8), Size = UDim2.fromOffset(110, 24), TextXAlignment = Enum.TextXAlignment.Left,
+		TextStrokeTransparency = 0.4, Visible = false,
+	})
+	local reticle = make("Frame", hud, {
+		Name = "Reticle", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(8, 8),
+		BackgroundColor3 = PAPER, Visible = false,
+	})
+	round(reticle, 4)
+	make("UIStroke", reticle, { Color = INK, Thickness = 2 })
+	local function button(parent, name, label, size, props)
+		local object = make("TextButton", parent, {
+			Name = name, Font = Enum.Font.GothamBold, TextSize = 18, TextColor3 = Color3.new(1, 1, 1), Text = label,
+			BackgroundColor3 = Color3.fromRGB(70, 66, 80), Size = size,
+		})
+		for key, value in props or {} do
+			object[key] = value
+		end
+		round(object, 10)
+		return object
+	end
+	button(hud, "EmoteButton", "Emote", UDim2.fromOffset(76, 44), {
+		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 8), TextSize = 16, BackgroundTransparency = 0.2, Visible = false,
+	})
+	local wheel = make("Frame", hud, {
+		Name = "EmoteWheel", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -94, 0, 8), Size = UDim2.fromOffset(190, 206),
+		BackgroundTransparency = 1, Visible = false,
+	})
+	make("UIListLayout", wheel, { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+	for i = 1, 4 do
+		button(wheel, "Emote" .. i, "", UDim2.new(1, 0, 0, 46), { LayoutOrder = i })
+	end
+
+	-- Curator menu: along the bottom, clear of the thumbstick and jump button.
+	local curator = screen("Curator", 3, false)
+	local menu = make("Frame", curator, {
+		Name = "Panel", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(0.62, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = INK, BackgroundTransparency = 0.15, Active = true,
+	})
+	make("UISizeConstraint", menu, { MinSize = Vector2.new(330, 0), MaxSize = Vector2.new(520, 400) })
+	round(menu, 12)
+	make("UIPadding", menu, { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) })
+	make("UIListLayout", menu, { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center })
+	text(menu, "Help", 16, { LayoutOrder = 1 })
+	local changes = make("Frame", menu, { Name = "Changes", LayoutOrder = 2, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 92) })
+	make("UIGridLayout", changes, { CellSize = UDim2.new(0.25, -4, 0, 44), CellPadding = UDim2.fromOffset(4, 4), SortOrder = Enum.SortOrder.LayoutOrder })
+	for i, item in require(game:GetService("ReplicatedStorage").CuratorMenu).items do
+		button(changes, item.id, item.label, UDim2.fromOffset(0, 0), { LayoutOrder = i, TextSize = 16 })
+	end
+	button(menu, "Done", "Done", UDim2.new(1, 0, 0, 44), { LayoutOrder = 3, BackgroundColor3 = GREEN })
+
+	-- CCTV
+	local cctv = screen("Cctv", 2, false)
+	text(cctv, "Label", 20, {
+		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -12), Size = UDim2.fromOffset(160, 28),
+		TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.3,
+	})
+
 	-- Tutorial card
 	local card = screen("TutorialCard", 5, false)
 	card.ScreenInsets = Enum.ScreenInsets.None -- the dimming covers the whole screen
@@ -111,9 +173,9 @@ return function()
 	text(note, "Hint", 15, { LayoutOrder = 4, TextColor3 = Color3.fromRGB(100, 92, 85), Font = Enum.Font.Gotham, Text = "Tap anywhere or start walking" })
 
 	-- Reveal
-	local reveal = panel(screen("Reveal", 4, false), "Panel", 560, 330)
+	local reveal = panel(screen("Reveal", 4, false), "Panel", 560, 350)
 	text(reveal, "Verdict", 28, { LayoutOrder = 1 })
-	local views = make("Frame", reveal, { Name = "Views", LayoutOrder = 2, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -140) })
+	local views = make("Frame", reveal, { Name = "Views", LayoutOrder = 2, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -168) })
 	for i, name in { "Before", "After" } do
 		local view = make("ViewportFrame", views, {
 			Name = name, Position = UDim2.new((i - 1) * 0.5, (i - 1) * 4, 0, 0), Size = UDim2.new(0.5, -4, 1, 0),
@@ -125,18 +187,27 @@ return function()
 	text(reveal, "Title", 20, { LayoutOrder = 3, TextColor3 = GOLD })
 	text(reveal, "Detail", 17, { LayoutOrder = 4, Font = Enum.Font.Gotham })
 	text(reveal, "Votes", 15, { LayoutOrder = 5, Font = Enum.Font.Gotham })
+	text(reveal, "Points", 18, { LayoutOrder = 6, TextColor3 = GOLD })
 
 	-- Results
-	local results = panel(screen("Results", 6, false), "Panel", 480, 320)
-	text(results, "Outcome", 30, { LayoutOrder = 1, TextColor3 = GOLD })
-	text(results, "Summary", 18, { LayoutOrder = 2, Font = Enum.Font.Gotham })
-	text(results, "Accuracy", 18, { LayoutOrder = 3, Font = Enum.Font.Gotham })
-	text(results, "Missed", 16, { LayoutOrder = 4, Font = Enum.Font.Gotham, Size = UDim2.new(1, 0, 0, 44) })
-	local again = make("TextButton", results, {
-		Name = "PlayAgain", LayoutOrder = 5, Size = UDim2.new(0.8, 0, 0, 56), BackgroundColor3 = GREEN,
-		Font = Enum.Font.GothamBold, TextSize = 24, TextColor3 = Color3.new(1, 1, 1), Text = "Play again",
+	local results = panel(screen("Results", 6, false), "Panel", 560, 380)
+	text(results, "Outcome", 28, { LayoutOrder = 1, TextColor3 = GOLD })
+	text(results, "Summary", 16, { LayoutOrder = 2, Font = Enum.Font.Gotham })
+	local rows = make("ScrollingFrame", results, {
+		Name = "Rows", LayoutOrder = 3, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -156), CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 8, ScrollBarImageColor3 = GOLD, ScrollingDirection = Enum.ScrollingDirection.Y, Selectable = false,
 	})
-	round(again, 12)
+	make("UIListLayout", rows, { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 2) })
+	text(rows, "Template", 16, { Visible = false, Font = Enum.Font.GothamMedium, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, -12, 0, 20) })
+	text(results, "Next", 14, { LayoutOrder = 4, Font = Enum.Font.Gotham })
+	local buttons = make("Frame", results, { Name = "Buttons", LayoutOrder = 5, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 50) })
+	make("UIListLayout", buttons, {
+		FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+	})
+	button(buttons, "PlayAgain", "Play again", UDim2.new(0.42, -4, 1, 0), { LayoutOrder = 1, BackgroundColor3 = GREEN, TextSize = 20 })
+	button(buttons, "SwapShift", "Swap Shift", UDim2.new(0.34, -4, 1, 0), { LayoutOrder = 2 })
+	button(buttons, "Invite", "Invite", UDim2.new(0.24, -4, 1, 0), { LayoutOrder = 3 })
 
 	return #StarterGui:GetChildren()
 end

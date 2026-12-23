@@ -76,6 +76,7 @@ Config.Curator = {
 	maxChanges = 2,
 	bluffsPerMatch = 1,
 	maxFooledPointsPerTurn = 4,
+	visibleWithin = 25, -- studs from the walking path
 }
 
 Config.Scares = {
@@ -83,6 +84,9 @@ Config.Scares = {
 	maxPaidPerTargetPerShift = 2,
 	targetCooldownSeconds = 180,
 	newPlayerSafeLoops = 2,
+	-- Jumpscare Trap tell: a twitch and a quiet creak at random intervals.
+	trapTwitchMinSeconds = 4,
+	trapTwitchMaxSeconds = 7,
 }
 
 -- CollectionService tags and attribute names shared by the place and the code.
@@ -92,7 +96,45 @@ Config.Tag = {
 	PathNode = "PathNode",
 }
 
+Config.Points = {
+	correctVote = 1,
+	exactTag = 2,
+	firstTag = 1,
+	loneWolf = 3,
+	shiftCompleted = 5,
+	swapCorrectVote = 2,
+	swapExactTag = 2,
+	swapFooled = 1, -- per finder per missed change
+	swapBluff = 3,
+}
+
+-- The base emote wheel. More are cosmetics (M5).
+Config.Emotes = {
+	{ id = "Point", text = "Look there!" },
+	{ id = "Shrug", text = "No idea..." },
+	{ id = "NoWay", text = "No way!" },
+	{ id = "ToldYou", text = "I told you!" },
+}
+Config.EmoteSeconds = 3
+
+-- One colour per player slot; the Okabe-Ito colour-blind safe set.
+Config.GuardColors = {
+	Color3.fromRGB(240, 228, 66),
+	Color3.fromRGB(86, 180, 233),
+	Color3.fromRGB(230, 159, 0),
+	Color3.fromRGB(204, 121, 167),
+	Color3.fromRGB(0, 158, 115),
+	Color3.fromRGB(235, 235, 235),
+}
+
 Config.Attribute = {
+	-- On exhibits, set by the server: Curator menu ids that are fair here, comma separated.
+	CuratorOptions = "CuratorOptions",
+	-- On players, set by the server.
+	Slot = "Slot", -- 1 to 6, picks the guard colour
+	Held = "Held", -- must stay in the airlock (voted, or waiting to join)
+	Ghost = "Ghost", -- the Curator while others search
+	Emote = "Emote", -- "EmoteId:counter"
 	ExhibitId = "ExhibitId",
 	Room = "Room",
 	SizeClass = "SizeClass",

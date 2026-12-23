@@ -1,0 +1,27 @@
+--!nonstrict
+-- Runs inside the game's own script environment during a test, so it can read live module state and
+-- shorten waits. MultiTest.setup puts a copy in ServerScriptService. Never part of the live game:
+-- DevTools stays in ServerStorage, where scripts do not run.
+
+local RunService = game:GetService("RunService")
+if not RunService:IsStudio() then
+	return
+end
+
+local Services = game:GetService("ServerScriptService"):WaitForChild("Services")
+local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"))
+local Telemetry = require(Services:WaitForChild("Telemetry"))
+
+local agent = Instance.new("BindableFunction")
+agent.Name = "TestAgent"
+agent.OnInvoke = function(command, section, key, value)
+	if command == "config" then
+		assert(Config[section][key] ~= nil, "unknown setting")
+		Config[section][key] = value
+		return Config[section][key]
+	elseif command == "telemetry" then
+		return Telemetry.recent, Telemetry.STEPS
+	end
+	error("unknown command")
+end
+agent.Parent = game:GetService("ServerStorage")

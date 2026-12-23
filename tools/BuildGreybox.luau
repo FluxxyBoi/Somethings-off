@@ -163,7 +163,17 @@ return function()
 	local spots = ensure(map, "Spots")
 	part(spots, "Airlock", Vector3.one, CFrame.lookAt(Vector3.new(23, 3, 21), Vector3.new(40, 3, 21)), RED, invisible)
 	part(spots, "PortraitHall", Vector3.one, CFrame.lookAt(Vector3.new(46, 3, 13), Vector3.new(80, 3, 13)), RED, invisible)
+	part(spots, "BreakRoom", Vector3.one, CFrame.lookAt(Vector3.new(4, 3, 4), Vector3.new(20, 3, 4)), RED, invisible)
 	part(spots, "StaffRoom", Vector3.one, CFrame.lookAt(Vector3.new(30, 3, 7), Vector3.new(40, 3, 7)), RED, invisible)
+
+	-- CCTV: one high corner camera per room, for players waiting to join.
+	local cameras = ensure(map, "Cameras")
+	for i, name in { "PortraitHall", "SculptureCourt", "NaturalHistory", "GiftShop", "DecisionHall" } do
+		local r = ROOMS[name]
+		local from = Vector3.new(r.x1 + 3, WALL_HEIGHT - 2, r.z1 + 3)
+		local camera = part(cameras, name, Vector3.one, CFrame.lookAt(from, Vector3.new((r.x1 + r.x2) / 2 + 4, 2, (r.z1 + r.z2) / 2 + 3)), RED, invisible)
+		camera:SetAttribute("Order", i)
+	end
 
 	local nodes = clear(map.PathNodes)
 	for order, at in {
@@ -218,6 +228,9 @@ return function()
 				Color3.fromRGB(230, 190, 160), { Shape = Enum.PartType.Cylinder })
 		end)
 	end
+	for _, model in map.PortraitHall.Exhibits:GetChildren() do
+		model:SetAttribute("Mount", "Wall") -- Curators turn wall pieces on the wall, not off it
+	end
 	exhibit("PortraitHall", "PH_Bench_01", "M", PROP, CFrame.new(60, 0, 18), function(m, o)
 		part(m, "Seat", Vector3.new(8, 0.6, 2.4), o * CFrame.new(0, 1.7, 0), WOOD)
 		for _, x in { -3.2, 3.2 } do
@@ -228,7 +241,7 @@ return function()
 		part(m, "Face", Vector3.new(0.4, 3, 3), o * CFrame.Angles(0, math.rad(90), 0), CREAM, { Shape = Enum.PartType.Cylinder })
 		part(m, "HourHand", Vector3.new(0.2, 0.9, 0.1), o * CFrame.new(0, 0.4, -0.25), DARK)
 		part(m, "MinuteHand", Vector3.new(1.3, 0.12, 0.1), o * CFrame.new(0.6, 0, -0.25), DARK)
-	end)
+	end):SetAttribute("Mount", "Wall")
 
 	local function rope(room, id, origin)
 		exhibit(room, id, "M", PROP, origin, function(m, o)

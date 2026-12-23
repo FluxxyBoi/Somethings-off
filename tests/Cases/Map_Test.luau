@@ -6,7 +6,7 @@ return function(t)
 	local expect = t.expect
 	local map = workspace.Map
 
-	for _, spot in { "Airlock", "PortraitHall", "StaffRoom" } do
+	for _, spot in { "Airlock", "PortraitHall", "StaffRoom", "BreakRoom" } do
 		t.test(spot .. " has room for every player", function()
 			local params = OverlapParams.new()
 			params.FilterType = Enum.RaycastFilterType.Include
