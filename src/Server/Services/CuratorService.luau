@@ -21,6 +21,7 @@ type Turn = { player: Player, made: number, canBluff: boolean, done: boolean, on
 local turn: Turn? = nil
 
 local function round(n: number): number
+	n += 0.0013 -- parts sit on neat numbers: keep those off the rounding edge, where noise decides
 	return math.round(n * 20) / 20
 end
 
@@ -54,7 +55,8 @@ function CuratorService.look(model: Model): string
 			table.insert(corners, `{round(p.X) + 0},{round(p.Y) + 0},{round(p.Z) + 0}`)
 		end
 		table.sort(corners)
-		table.insert(lines, `{item.Color:ToHex()} {round(item.Size.Magnitude)} {table.concat(corners, " ")}`)
+		local meshId = if item:IsA("MeshPart") then item.MeshId else ""
+		table.insert(lines, `{meshId} {item.Color:ToHex()} {round(item.Size.Magnitude)} {table.concat(corners, " ")}`)
 	end
 	table.sort(lines)
 	return `{table.concat(lines, "\n")}{model:GetAttribute("Behaviour")}`

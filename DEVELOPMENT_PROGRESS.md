@@ -55,13 +55,22 @@ Read this first when resuming, then check `git status` and the Studio place. Rul
 - Checked: 196 unit tests; 3 real clients (swap, paint, stare, invalid swaps refused); menu by touch on a Galaxy A06 in both orientations. Not checked by touch: choosing the swap partner and applying a colour (the bots send those requests directly).
 - Fixed: taps on the lower left of a phone screen were lost for tagging and curating, because Roblox lays an inactive button there. Fixed: spinning and staring exhibits did not return exactly to their place.
 
+## M4 part 2: art and lighting (in progress)
+
+- `art/build_kit.py` writes 72 original meshes (29,672 triangles) to `art/export/kit.obj`; Blender smooths them and exports `art/export/kit.glb`. The Blender add-on's safe mode is on and stays on, so scripts there import files instead of running them.
+- **Not uploaded: needs the developer's approval.** Once in the place they go in `ServerStorage.Kit`, named `Kit_<Piece>`. `BuildGreybox` then uses them; without them it falls back to plain parts. The mesh branch of the builder is therefore untested.
+- Done with parts: materials, trim, columns, wall lamps, skylight with moonlight, Staff Room and Break Room furniture, `LightingStyle = Realistic`. The template's blur and sun-ray effects are off, because blur hides anomalies. 1 shadow-casting light, 30 lights, 659 parts.
+- Checked: 196 unit tests, all 40 anomalies visible, Galaxy A06 at lowest quality stays bright and readable. Frame rate is not measured yet (part 4).
+- After the upload: rebuild, unit tests, screenshots of every room, then the phone look.
+- Proposed GDD change: paintings built from flat meshes and parts instead of image textures.
+
 ## Decisions already approved (in the GDD)
 
 Walk limit 150 s; Logbook on DPad down; Daily difficulty by loop number; Curator capped at 4 fooled points per turn; Early Key on sale only once its wing ships.
 
 ## Open questions
 
-1. "Future lighting" can no longer be chosen by scripts; `LightingStyle` replaced it. Proposed: `Realistic`, checked on mobile in M4.
+1. "Future lighting" can no longer be chosen by scripts; `LightingStyle` replaced it. `Realistic` is in use and looks right on a simulated phone; frame rate still to check.
 2. The remotes table lacks events for: settings changes, choosing a gift recipient, starting a Daily Shift. Proposed: add each in its milestone. (Curator Done reuses `CuratorApply`; the tutorial card counts as closed at the first walk.)
 3. Jumpscare Trap (M5): tell and disarm are approved and in the GDD. The "must have twitched once near the finder" rule is an interpretation, to confirm.
 
