@@ -15,16 +15,16 @@ Dec 23, 2026 · @GibbleLab
 | Platforms | Mobile first, then PC and console (gamepad). No VR |
 | Launch audience | Age-checked players 16+ (Roblox’s default for new games since June 2026) |
 | Later audience | Roblox Select accounts (9–15) after the Kids/Select evaluation |
-| Content maturity | **Mild**: eerie and funny, mild fear, no blood, no gore, no chase monsters |
+| Content maturity | **Mild**: eerie and funny, mild fear, short comic jumpscares players can turn off, no blood, no gore, no chase monsters |
 | Communication | No voice or chat dependency. Tags, door votes, pings and emotes carry all play |
-| Monetization stance | Cosmetics, a seasonal pass, permanent passes, subscriptions. Nothing sold changes score or outcome |
+| Monetization stance | Cosmetics, a seasonal pass, permanent passes, prank jumpscares, subscriptions. Nothing sold changes score or outcome |
 
 ### Design pillars
 
 1. **Readable in 5 seconds.** RED door = something changed. GREEN door = nothing changed. Every screen, thumbnail and tutorial reinforces that one rule.
 2. **The argument is the fun.** Majority votes, visible tags and a reveal that shows who was right turn every loop into a small social moment.
 3. **Players make the content.** Swap Shift lets friends plant anomalies for each other, so the game does not run out of surprises.
-4. **Eerie, never gross.** The museum is beautiful and slightly wrong. Scares are stingers and comedy, never violence.
+4. **Eerie, never gross.** The museum is beautiful and slightly wrong. Scares are short comic jumpscares and stingers, never violence, and anyone can turn them off.
 5. **Fair and generous.** Every purchase is visible, cosmetic or a content sidegrade. No hints, revives or score boosts for Robux.
 
 ### Why this game, why now
@@ -119,6 +119,8 @@ Each player takes one turn as **Curator**, in join order. A match ends when ever
 **Base transforms (free):** Rotate (90°/180°), Swap (two props of the same size class), Scale (±25% or ±50%), Recolour (8-colour palette), Hide (remove), Face the Player (statues turn toward the nearest finder).
 
 **Curator’s Toolkit transforms (pass):** Flicker light, Follow-gaze portrait, Duplicate prop, Painting swap, Tilt, Slow drift. Every player can see and find these; only Curators who own the pass can place them.
+
+**Scare Kit transform (pass):** Jumpscare Trap. It counts as one of the Curator’s changes and scores like any other change; tagging it first disarms it. Full rules are in Monetization, section 5.
 
 | Swap Shift event | Points |
 | --- | --- |
@@ -362,7 +364,7 @@ First Shift Survived; First Anomaly Tagged; Lone Wolf; Fooled Everyone (Curator)
 
 ## Monetization
 
-Revenue comes from seven stacked streams, led by a seasonal Night Pass and a cosmetic shop whose items everyone in the server sees. Nothing sold changes a vote, a score, a strike or a hint. That rule protects retention, which is what Roblox’s recommender and long-term revenue both depend on.
+Revenue comes from eight stacked streams, led by a seasonal Night Pass and a cosmetic shop whose items everyone in the server sees. Nothing sold changes a vote, a score, a strike or a hint. That rule protects retention, which is what Roblox’s recommender and long-term revenue both depend on.
 
 ### Why players will pay
 
@@ -383,6 +385,7 @@ Revenue comes from seven stacked streams, led by a seasonal Night Pass and a cos
 | 5 | Night Crew subscription | Roblox experience subscription | Medium once live | Month 2 |
 | 6 | Roblox Plus prompt | Platform bounty | Small | Launch |
 | 7 | Rewarded Video, Creator Rewards | Platform payouts | Small | When eligible / automatic |
+| 8 | Scares (Scare Kit, Scare a Guard, scare skins) | Game pass + repeatable developer product + shop cosmetics | Medium to large | Launch |
 
 The shares are design estimates, to be replaced with real data from the Creator Dashboard after launch.
 
@@ -442,13 +445,44 @@ Price note: Robux prices above are launch hypotheses. Use Roblox’s Managed Pri
 | Gift a cosmetic | Item price | Buy any shop item for a friend in the same server; the friend gets a notification and the item |
 | Shift Room (private server) | 99 per month | Private server for friend groups; all modes available |
 
-### 5. Night Crew subscription (month 2)
+### 5. Scares (jumpscare products)
+
+Jumpscares are sold as pranks between players: short, comic, and never able to cost anyone a vote, a point or a strike. A cheap, repeatable prank is the most likely source of frequent small purchases in a cosmetic-only game (an assumption to verify with launch data).
+
+| Product | Type | Price (Robux) | What it does |
+| --- | --- | --- | --- |
+| Scare Kit | Game pass | 249 | Adds the **Jumpscare Trap** to the Curator menu in Swap Shift. A finder who walks into the trapped exhibit’s trigger radius gets a scare |
+| Scare a Guard | Developer product, repeatable | 25 each, or 5 for 99 | Pick a player in the server; during their next walk, an exhibit just ahead of them springs a scare |
+| Scare effect skins | Shop cosmetics | 79–199 | Change how your scares look and sound: Lights-Out Face, Jack-in-the-Box, Screaming Bust, Portrait Pop-Out, Confetti Ghost. Mannequin Lunge is the free default |
+
+**Jumpscare Trap rules**
+
+- The trap counts as one of the Curator’s 1–2 changes and scores exactly like any other change: found or missed. The scare itself earns no points, so owning the Scare Kit gives no scoring advantage.
+- A finder who tags the trapped exhibit before entering its trigger radius disarms it and gets the normal exact-tag points.
+- The trap fires once per finder per loop.
+
+**Scare a Guard rules**
+
+- **Targeting:** the buyer picks a target from the server’s player list (Break Room board or the player-list button).
+- **Credits:** each purchase adds scare credits to the buyer’s profile. A credit is spent only when the scare actually fires. If the target leaves first, the credit is returned.
+- **Limits:** each player can be hit by at most 2 paid scares per shift, with a 3-minute cooldown per target. When a target is at the limit, they are greyed out in the picker, so nobody pays for a scare that can’t land.
+- **Timing:** scares fire only during the Walk phase. Never during Vote, Reveal or Curate phases, the tutorial, or a new player’s first two loops.
+- **Feedback:** the target sees “Scared by \[name\]” afterwards; the buyer gets a “Scare landed!” notice.
+
+**Content rules for every scare**
+
+- At most 1.5 seconds long; a cartoon or uncanny face, lunge or pop-out. No blood, gore, injury or death imagery.
+- Sound volume is capped; reduced-motion turns off camera shake during scares.
+- **Scares setting (on by default):** players who turn it off see a cartoon “BOO!” sticker pop on the exhibit instead. The buyer’s credit is still spent and they are told it landed in BOO mode.
+- **Rating:** keep scares short, comic and possible to turn off, to stay at Mild. Answer the maturity questionnaire honestly about them; a Moderate rating would affect later Kids/Select eligibility.
+
+### 6. Night Crew subscription (month 2)
 
 - **Price:** the lowest Roblox experience-subscription tier (about US$4.99/month; check current tiers and revenue share in Creator Hub before setting it up).
 - **Benefits:** one exclusive uniform each month (kept forever, known in advance, never random); 2x Tickets while subscribed; crew name-tag colour; access to each new wing 3 days early.
 - **Not included:** the Night Pass, so the subscription adds to pass revenue instead of replacing it.
 
-### 6. Platform revenue
+### 7. Platform revenue
 
 - **Roblox Plus prompt:** prompt players to subscribe to Roblox Plus from the shop’s “Free stuff” tab. The game earns 250 Robux a month for up to three months per subscriber it brings in. Check subscription status on the server before granting any perk.
 - **Rewarded Video (opt-in):** on the results screen, “Watch an ad to double this shift’s Tickets”, capped at 3 per day. Never required, never on the purchase path. Uses Roblox’s native Rewarded Video only, once the game is eligible (the reported threshold is 2,000+ monthly visitors, unverified).
@@ -464,12 +498,13 @@ Price note: Robux prices above are launch hypotheses. Use Roblox’s Managed Pri
 | Shop button on the HUD | Full shop | Always available |
 | Reveal screen | Small “Get this effect” link when someone else’s reveal effect plays | At most once per match |
 | Break Room | Night Pass board and a mirror to try uniforms | Always |
+| Break Room board and player-list button | Scare a Guard target picker | Always available; opened only by the player |
 
 No purchase prompt ever interrupts a loop, a vote or a reveal. Maximum one prompt opened by the game per session; every other purchase starts with a player tap.
 
 ### Rules the game never breaks
 
-- No hints, revives, strike removals, extra time or score boosts for Robux.
+- No hints, revives, strike removals, extra time or score boosts for Robux. Paid scares never change votes, points or strikes.
 - No paid random items (no crates, eggs or mystery boxes). This avoids Roblox’s odds-disclosure and regional restrictions entirely.
 - No selling Tickets for Robux, so there is no hidden premium-currency conversion.
 - No media feed or “watch to earn” loops beyond the opt-in Rewarded Video, which Roblox restricts for young accounts.
@@ -509,7 +544,7 @@ The setting is the fictional **Ashcombe Museum** after closing: warm, beautiful 
 - **One accent colour per room** for orientation: Portrait Hall burgundy, Sculpture Court cool marble blue, Natural History moss green, Gift Shop warm amber.
 - **Night mood:** dim warm practical lights (wall sconces, display-case lights), cool moonlight through skylights, light fog in corners. Sunrise floods the skylights at 6 AM.
 - **Lighting tech:** Future lighting, with a few shadow-casting lights per room only (mobile budget).
-- **Tone:** stingers and comedy instead of jump-scare gore. No monsters in the MVP.
+- **Tone:** comic jumpscares and stingers, never gore. No chase monsters in the MVP.
 - **All assets original.** Models are built in Blender or Studio. Free Creator Store assets only after checking their licence; nothing is ever purchased. No names, layouts or signature content from Exit 8, Observation Duty or other anomaly games.
 
 ### Wing 1 map layout (Main Gallery)
@@ -556,6 +591,7 @@ Each wing reuses the same modular kit (walls, arches, floors, cases, pedestals) 
 | Rooms | Staff Room and Break Room props: lockers, CCTV monitors, sofa, vending machine, mirror, Night Pass board | ≈ 10 |
 | Doors | RED and GREEN vote doors with stamp effect, airlock reveal screen frame | 3 |
 | Characters | Guard uniform (R15 layered clothing or accessory set) | 1 base + cosmetics |
+| Scares | Mannequin Lunge (free default) plus 5 scare skins: Lights-Out Face, Jack-in-the-Box, Screaming Bust, Portrait Pop-Out, Confetti Ghost; BOO! sticker | 7 |
 
 Pipeline: model in Blender, keep each prop under about 2,000 triangles (hero pieces such as the skeleton under 8,000), export FBX, and import through the Studio import flow.
 
@@ -575,6 +611,7 @@ Built on Roblox’s Audio API (`AudioPlayer`, `AudioEmitter`, `AudioListener`, `
 | “You’re fired!” jingle | Three strikes |
 | Music box, snow globe chime, light buzz | Sound anomalies (captioned) |
 | Quiet ambient score | Staff Room, Break Room, results |
+| Scare sounds, one per scare skin, volume-capped | Jumpscares (Trap and Scare a Guard) |
 
 Audio must be original, made with tools whose terms allow commercial use, or free Creator Store audio with a confirmed licence.
 
@@ -606,7 +643,8 @@ The first minute decides ranking: Roblox measures bounce under 60 seconds and at
 | Logbook | Grid per wing, silhouettes for missing, milestone rewards |  |
 | Shop | Featured row, Weekly Bundle, catalog tabs, Night Pass, Passes, Free stuff (Plus, Rewarded Video) | Try-on preview |
 | Night Pass | 50-tier track, free and premium rows, current tier, buy button |  |
-| Settings | Captions, colour-blind palette, reduced motion (no camera shake), music and effects volume |  |
+| Settings | Scares on/off, captions, colour-blind palette, reduced motion (no camera shake), music and effects volume |  |
+| Scare picker | Server player list with who can be scared now, scare credits left, Buy 1 / Buy 5 | Opened only by the player |
 
 ### Input
 
@@ -620,7 +658,7 @@ The first minute decides ranking: Roblox measures bounce under 60 seconds and at
 - Doors are labelled with text and shape (✕ REPORT, ✓ ALL CLEAR), not colour alone.
 - Colour-blind palette for tags and UI.
 - Captions for every sound anomaly and voice line.
-- Reduced-motion setting disables camera shake and fast zooms on reveals.
+- Reduced-motion setting disables camera shake and fast zooms on reveals and scares. Turning Scares off replaces every jumpscare with a cartoon BOO! sticker.
 
 ## Technical design
 
@@ -666,10 +704,11 @@ Map, exhibits, rooms, doors and lighting are built in the place (Workspace), wit
 | SocialService wrapper | Invites, party grouping, Bring a Guard badge |
 | Telemetry | AnalyticsService funnel, economy and custom events |
 | LiveConfig | ConfigService reads with safe defaults |
+| ScareService | Scare credits, target limits and cooldowns, Jumpscare Trap triggers, Scares-setting check, credit refunds when a target leaves |
 
 ### Client controllers
 
-TutorialController, InputController (InputContexts), TagController, HUDController, RevealController, CuratorController, ResultsController, ShopController, NightPassController, LogbookController, AnomalyFXController (local animation of behaviour, light and sound anomalies), AudioController, SettingsController.
+TutorialController, InputController (InputContexts), TagController, HUDController, RevealController, CuratorController, ResultsController, ShopController, NightPassController, LogbookController, AnomalyFXController (local animation of behaviour, light and sound anomalies), AudioController, ScareController (plays the scare or the BOO sticker), SettingsController.
 
 ### Remotes
 
@@ -686,6 +725,8 @@ TutorialController, InputController (InputContexts), TagController, HUDControlle
 | `ClaimPassTier` | Client → Server | tier | Reached; premium owned if premium tier |
 | `StateUpdate` | Server → Client | phase, clock, strikes, timer | — |
 | `TagsUpdate`, `RevealData`, `ResultsData`, `ProfileUpdate` | Server → Client | snapshots | — |
+| `ScareRequest` | Client → Server | targetUserId | Buyer has a credit; target is in the server, is not the buyer, is under 2 paid scares this shift and off cooldown; scare queued for the target’s next Walk phase |
+| `ScarePlay` | Server → Client | scareSkinId, exhibitId, fromUserId | — |
 
 Votes are not a remote: the server detects which door zone each character entered.
 
@@ -705,7 +746,8 @@ DataStore `PlayerData_v1`, key `player_<UserId>` (UserId keys support Roblox’s
   pass = { season, premium, xp, claimed = {} },
   starterPackBought = false,
   receipts = { [purchaseId] = unix },   -- last 100, for idempotency
-  settings = { captions, colourBlind, reducedMotion, music, sfx },
+  scareCredits = 0,
+  settings = { scares, captions, colourBlind, reducedMotion, music, sfx },
 }
 ```
 
@@ -725,7 +767,7 @@ DataStore `PlayerData_v1`, key `player_<UserId>` (UserId keys support Roblox’s
 
 - **Onboarding funnel:** spawned, card closed, loop 1 done, first tag, first vote, first reveal, shift ended, play again.
 - **Economy events:** every Ticket source and sink.
-- **Custom events:** `anomaly_result` (anomalyId, detected, mode, groupSize), `mode_selected`, `curator_change`, `offer_shown`, `offer_clicked`.
+- **Custom events:** `anomaly_result` (anomalyId, detected, mode, groupSize), `mode_selected`, `curator_change`, `offer_shown`, `offer_clicked`, scare\_fired.
 - Purchases are already tracked by Roblox; don’t double-count them.
 
 ### Live config (ConfigService)
@@ -756,19 +798,19 @@ Seven milestones take the game from greybox to launch-ready in about 28 working 
 | M2 Multiplayer core | 4–7 | Tags, pings, emotes, VoteService, reveal, scoring, results, Play again, mid-shift join, Swap Shift with 3 transforms, analytics funnel | Local multi-client test (2–4 players) passes; funnel events fire |
 | M3 Validation | 8–12 | Bug fixing; local and private playtests; the developer decides on a playtest release and any ads test | Hypotheses H1–H5 pass, or the design is revised (kill rule below) |
 | M4 Content and art | 13–18 | Blender props and modular kit, lighting, audio, all 40 anomalies, 6 Swap Shift transforms, fairness check tool | Every anomaly passes the visibility check; 60 fps on a phone emulator |
-| M5 Progression and monetization | 19–24 | Profiles, rank, logbook, Daily Shift, Tickets, shop, passes, products, Night Pass Season 1, Plus prompt, Rewarded Video hook, receipts | Purchase flows pass in Studio test mode; receipts are idempotent |
+| M5 Progression and monetization | 19–24 | Profiles, rank, logbook, Daily Shift, Tickets, shop, passes, products, scares (Scare Kit, Scare a Guard, scare skins), Night Pass Season 1, Plus prompt, Rewarded Video hook, receipts | Purchase flows pass in Studio test mode; receipts are idempotent |
 | M6 Polish and launch prep | 25–28 | Mobile UX pass, accessibility settings, thumbnails from real frames, badges, performance pass, launch checklist | Launch checklist complete; developer approves publishing |
 
 **Kill rule (M3):** if after two rounds of changes fewer than 50% of testers finish a first shift, or fewer than 30% press Play again, stop and re-plan before spending time on art.
 
 ### Launch scope
 
-Wing 1 (6 areas + Staff Room and Break Room); 40 anomalies; Night Shift, Swap Shift and Daily Shift; tags, pings, 4 emotes; rank 1–30; logbook; Tickets; shop with about 30 items; 5 passes; Starter Pack; gifting; Shift Rooms; Night Pass Season 1; Plus prompt; 7 badges; settings and accessibility; analytics and live config.
+Wing 1 (6 areas + Staff Room and Break Room); 40 anomalies; Night Shift, Swap Shift and Daily Shift; tags, pings, 4 emotes; rank 1–30; logbook; Tickets; shop with about 30 items plus 5 scare skins; 6 passes including the Scare Kit; Scare a Guard; Starter Pack; gifting; Shift Rooms; Night Pass Season 1; Plus prompt; 7 badges; settings and accessibility; analytics and live config.
 
 ### Deliberately not in the launch
 
 - Hidden-traitor roles or social deduction (needs 6+ players; Murder Mystery 2 owns it).
-- Monsters, chase AI, gore or jump-scare violence (keeps the Mild rating).
+- Monsters, chase AI, gore or violent jumpscares. Only short, comic scares that players can turn off, to keep the Mild rating.
 - Any voice-based mechanic.
 - Trading, pets, crates or any paid random item.
 - Player-written text or player-shared custom galleries (moderation and Rewarded Video eligibility).
@@ -840,3 +882,4 @@ Record four timestamps per tester: first tag, first correct vote, first spoken �
 | Revenue below plan | Medium | Medium | Visible cosmetics at reveal moments; Night Pass; tune prices with Managed Pricing; never add pay-to-win |
 | World-diff exploits | Low | Low | No global boards, nothing to gain for Robux, noisy reset |
 | Name collision with an existing game | Unknown | Low | Search Roblox before publishing; alternatives: Who Moved That?, Night Curator, Odd Exhibit |
+| Jumpscares push the rating to Moderate or annoy players | Medium | Medium | Scares at most 1.5 s and comic; at most 2 paid scares per player per shift; Scares setting with BOO! fallback; honest maturity questionnaire |
