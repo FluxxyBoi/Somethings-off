@@ -54,6 +54,7 @@ A shift runs from 12 AM to 6 AM. Each correct loop advances the clock one hour; 
 - **Loop 1 is always normal** and guided (the “baseline walk”). **Loop 2 is always an obvious anomaly** (difficulty 1), so every new player gets an early “I saw it”.
 - **Majority decides.** Votes from players who walked through a door count. Ties go to the door chosen by the first voter.
 - **Vote timer.** When the first player votes, everyone else has 20 seconds. Players who don’t vote abstain and are moved to the airlock.
+- **Walk limit.** If nobody has voted 150 seconds after a loop starts, everyone is moved to the airlock and the loop restarts with no strike.
 - **Solo.** A solo player is the whole majority.
 - **Strikes are shared.** A wrong group call is one strike for everyone.
 - **Losing.** Three strikes end the shift with a comic “You’re fired!” screen. Players keep all XP and logbook entries earned.
@@ -80,7 +81,7 @@ Individual points feed XP and the results screen. Group success is strikes and t
 | Tag exhibit | Left click on exhibit | Tap exhibit (enlarged hit radius) | ButtonX at a centre-screen reticle |
 | Ping a spot (“look here”) | Middle click or Q | Long-press | ButtonY |
 | Emote wheel (4 emotes) | E | Emote button | DPad up |
-| Logbook | L | Book button | Menu button |
+| Logbook | L | Book button | DPad down |
 
 Tag on gamepad never shares a button with jump. All actions use the Input Action System, so one binding table covers every device.
 
@@ -126,7 +127,7 @@ Each player takes one turn as **Curator**, in join order. A match ends when ever
 | --- | --- |
 | Finder votes the correct door | +2 |
 | Finder tags a change exactly | +2 per change |
-| Curator: each finder who misses a change | +1 per finder per change |
+| Curator: each finder who misses a change | +1 per finder per change, up to 4 per turn |
 | Curator: bluff that fools the majority | +3 |
 | Curator: “Too obvious” (every finder found every change) | 0 |
 
@@ -134,7 +135,7 @@ Finders score more for finding than Curators score for hiding, so making impossi
 
 ### Daily Shift
 
-- **Seed.** One seed per UTC day. Everyone gets the same anomaly sequence, in the same order.
+- **Seed.** One seed per UTC day. Everyone gets the same anomaly sequence, in the same order. Difficulty follows the loop number instead of correct loops, so a wrong call never changes what comes next.
 - **Attempts.** One scored attempt per day; unlimited unscored practice runs after it.
 - **Result card.** A 6-hour grid (correct / wrong per hour) plus total Sharp Eye points, formatted to screenshot and share.
 - **Friends board.** The Daily Shift card lists friends’ scores for today, read with GetFriendsWhoPlayedAsync and BatchGetAsync. No global board for Daily Shift, which removes most of the incentive to cheat.
@@ -432,7 +433,7 @@ Premium items (Robux only) are the animated and themed versions. Standard items 
 | Curator’s Toolkit | 299 | 6 extra Swap Shift transforms (Flicker, Follow-gaze, Duplicate, Painting swap, Tilt, Slow drift) | Everyone can find them; it adds content to friends’ matches |
 | VIP Night Guard | 499 | Gold VIP lanyard and uniform, VIP name-tag colour, VIP lounge area in the Break Room, +25% Tickets | Cosmetic and soft currency only |
 | Double Tickets | 249 | 2x Overtime Tickets | Tickets buy cosmetics only |
-| Early Key: Wing 2 (one per wing) | 149 | Unlock a wing now instead of at its rank | Shared unlock: friends in the server play it free |
+| Early Key: Wing 2 (one per wing; on sale only once that wing has shipped) | 149 | Unlock a wing now instead of at its rank | Shared unlock: friends in the server play it free |
 | Emote Pack: Drama | 99 | 6 dramatic emotes | Cosmetic |
 
 Price note: Robux prices above are launch hypotheses. Use Roblox’s Managed Pricing to tune them after launch rather than hand-testing.

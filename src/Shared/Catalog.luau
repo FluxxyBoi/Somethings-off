@@ -24,6 +24,7 @@ Catalog.Passes = {
 	-- Off sale until Wing 2 ships in Season 2: until then there is nothing to unlock.
 	EarlyKeyWing2 = { id = 0, name = "Early Key: Wing 2", price = 149, onSale = false },
 	EmotePackDrama = { id = 0, name = "Emote Pack: Drama", price = 99, onSale = true },
+	ScareKit = { id = 0, name = "Scare Kit", price = 249, onSale = true },
 } :: { [string]: Entry }
 
 Catalog.Products = {
@@ -32,6 +33,8 @@ Catalog.Products = {
 	NightPassTierSkip = { id = 0, name = "Tier skip", price = 49, onSale = true },
 	NightPassGift = { id = 0, name = "Gift Night Pass", price = 399, onSale = true },
 	StarterPack = { id = 0, name = "Starter Pack", price = 99, onSale = true },
+	ScareAGuard = { id = 0, name = "Scare a Guard", price = 25, onSale = true },
+	ScareAGuard5 = { id = 0, name = "Scare a Guard x5", price = 99, onSale = true },
 } :: { [string]: Entry }
 
 -- Filled in M5 (about 30 items).

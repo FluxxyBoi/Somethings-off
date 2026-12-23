@@ -35,6 +35,9 @@ Config.Shift = {
 	maxAnomalyStreak = 3, -- "never more than three anomaly loops in a row"
 	revealSeconds = 5,
 	modeVoteSeconds = 10,
+	walkLimitSeconds = 150, -- nobody voted: restart the loop, no strike
+	airlockLeaveSeconds = 15, -- then stragglers are moved into Portrait Hall
+	tutorialAnomaly = "PH_rubber_duck", -- loop 2 of a player's first shift
 	-- Allowed difficulty by number of correct loops so far (index 1 = zero correct).
 	difficultyBands = {
 		{ min = 1, max = 1 },
@@ -72,6 +75,14 @@ Config.Curator = {
 	minChanges = 1,
 	maxChanges = 2,
 	bluffsPerMatch = 1,
+	maxFooledPointsPerTurn = 4,
+}
+
+Config.Scares = {
+	maxSeconds = 1.5,
+	maxPaidPerTargetPerShift = 2,
+	targetCooldownSeconds = 180,
+	newPlayerSafeLoops = 2,
 }
 
 -- CollectionService tags and attribute names shared by the place and the code.

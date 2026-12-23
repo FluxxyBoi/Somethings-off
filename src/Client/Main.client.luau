@@ -14,6 +14,7 @@ Loader.boot(script.Parent:WaitForChild("Controllers"), {
 	"RevealController",
 	"AnomalyFXController",
 	"CuratorController",
+	"ScareController",
 	"ResultsController",
 	"ShopController",
 	"NightPassController",

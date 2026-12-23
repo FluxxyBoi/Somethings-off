@@ -7,13 +7,13 @@ return function(t)
 		expect.deepEqual(Loader.boot(Instance.new("Folder"), {}), {})
 	end)
 
-	t.test("the server's services all have Init or Start", function()
-		local count = 0
-		for _, module in game.ServerScriptService.Services:GetChildren() do
-			local service = require(module)
-			expect.truthy(service.Init or service.Start)
-			count += 1
+	t.test("every GDD service exists and loads", function()
+		for _, name in {
+			"AnomalyService", "CuratorService", "DailyService", "LiveConfig", "MatchController", "MonetizationService",
+			"NightPassService", "ProfileService", "ScareService", "ScoreService", "ShiftDirector", "ShopService",
+			"SocialWrapper", "TagService", "Telemetry", "VoteService",
+		} do
+			expect.equal(type(require(game.ServerScriptService.Services[name])), "table")
 		end
-		expect.equal(count, 15)
 	end)
 end

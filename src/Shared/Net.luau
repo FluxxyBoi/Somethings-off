@@ -77,9 +77,16 @@ Net.ClientToServer = {
 			return isInteger(tier, 1, 50)
 		end,
 	},
+	ScareRequest = {
+		rate = 1,
+		burst = 2,
+		check = function(targetUserId)
+			return isInteger(targetUserId, 1, 2 ^ 53)
+		end,
+	},
 } :: { [string]: ClientRemote }
 
-Net.ServerToClient = { "StateUpdate", "TagsUpdate", "RevealData", "ResultsData", "ProfileUpdate" }
+Net.ServerToClient = { "StateUpdate", "TagsUpdate", "RevealData", "ResultsData", "ProfileUpdate", "ScarePlay" }
 
 -- Server only: creates the RemoteEvents. Safe to call twice.
 function Net.createRemotes()
@@ -112,6 +119,29 @@ function Net.get(name: string): RemoteEvent
 	)
 	local folder = ReplicatedStorage:WaitForChild(FOLDER_NAME)
 	return folder:WaitForChild(name) :: RemoteEvent
+end
+
+local dispatchers: { [string]: { callbacks: { (any) -> () }, last: any } } = {}
+
+-- Client only: listens to a server message. A RemoteEvent hands queued messages to its first
+-- listener only, so all listeners share one connection, and late ones get the latest message.
+function Net.onClient(name: string, callback: (any) -> ())
+	local dispatcher = dispatchers[name]
+	if dispatcher then
+		table.insert(dispatcher.callbacks, callback)
+		if dispatcher.last ~= nil then
+			task.spawn(callback, dispatcher.last)
+		end
+		return
+	end
+	local created = { callbacks = { callback }, last = nil :: any }
+	dispatchers[name] = created
+	Net.get(name).OnClientEvent:Connect(function(payload)
+		created.last = payload
+		for _, listener in created.callbacks do
+			task.spawn(listener, payload)
+		end
+	end)
 end
 
 return Net

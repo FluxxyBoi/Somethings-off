@@ -23,6 +23,7 @@ Loader.boot(script.Parent:WaitForChild("Services"), {
 	"TagService",
 	"VoteService",
 	"CuratorService",
+	"ScareService",
 	"MatchController",
 })
 print("[Server] services started")

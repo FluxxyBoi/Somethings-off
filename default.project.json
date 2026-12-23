@@ -11,6 +11,9 @@
     "ServerStorage": {
       "UnitTest": {
         "$path": "tests"
+      },
+      "DevTools": {
+        "$path": "tools"
       }
     },
     "StarterPlayer": {

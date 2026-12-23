@@ -12,7 +12,7 @@ return function(t)
 		table.sort(names)
 		expect.deepEqual(names, {
 			"ClaimPassTier", "CuratorApply", "EmoteRequest", "Equip", "ModeVote",
-			"PingRequest", "ShopBuyWithTickets", "TagRequest", "UntagRequest",
+			"PingRequest", "ScareRequest", "ShopBuyWithTickets", "TagRequest", "UntagRequest",
 		})
 	end)
 

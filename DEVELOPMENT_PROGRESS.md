@@ -4,39 +4,50 @@ Read this first when resuming, then check `git status` and the Studio place. Rul
 
 | Milestone | State |
 | --- | --- |
-| M0 Setup | Done, 2026-12-23. Gate passed: Argon syncs, 31/31 unit tests pass |
-| M1 Solo greybox | Planned, not started |
-| M2 – M6 | Not started. **Stop at the M3 gate for the developer** |
+| M0 Setup | Done, 2026-12-23 |
+| M1 Solo greybox | Built and self-tested, 2026-12-23. **Gate open: needs a first-time human tester** (vote within 75 s, finish a shift) |
+| M2 Multiplayer core | Not started |
+| M3 – M6 | Not started. **Stop at the M3 gate for the developer** |
 
 ## How to run things
 
-- Sync: `argon serve .` in the project folder, with the Argon plugin connected in Studio.
+- Sync: `argon serve .`, with the Argon plugin connected in Studio. If Studio stops matching the files, open the Argon window: it may be waiting for "Accept". New top-level folders must exist before they are mapped in `default.project.json`.
 - Tests: start a playtest, then on the server run `require(game.ServerStorage.UnitTest.RunUnitTest)()`. Pass a name to filter.
-- `tests/` maps to `ServerStorage.UnitTest`, which clients cannot see.
+- Map and UI: edit `tools/BuildGreybox.luau` or `tools/BuildUI.luau`, then in Edit mode run `require(game.ServerStorage.DevTools.BuildGreybox:Clone())()` (same for `BuildUI`). Do not hand-edit what they build.
+- Automatic playthrough: `tools/PlaytestBot.luau`, instructions at the top.
 
-## What exists after M0
+## What works after M1
 
-- Working and tested: `Config`, `Net`, `Seed`, `Loader`, `RemoteGuard`, `LiveConfig`, `Catalog` (IDs are placeholders, cosmetics empty).
-- Skeletons only (empty `Init` and `Start`): the other 14 services and all 13 controllers. Each file says which milestone builds it.
-- Place: empty folders under `Workspace.Map` and `ServerStorage.AnomalyProps`. The default Baseplate and SpawnLocation are still there.
-- Additions to the GDD layout: `Shared/Loader.luau` (boot order) and `Server/RemoteGuard.luau` (rate limits and payload checks).
+- Solo Night Shift end to end: tutorial card, floor arrows, 12 anomalies, door-zone votes, reveal with before and after, strikes, clock, win, "You're fired!", Play again.
+- 150 s walk limit, respawn mid-shift, vote doors that stay shut until the airlock is empty.
+- 92 unit tests, including exact undo and path visibility for every anomaly.
 
-## Open GDD questions (developer decides)
+## Checked in M1
 
-1. Gamepad Logbook is on the Menu button, which Roblox reserves. Proposed: DPad down.
-2. Nothing ends a loop if nobody votes. Proposed: a walk limit of 150 s, after which the loop restarts with no strike.
-3. Daily Shift "same sequence for everyone" conflicts with difficulty depending on correct loops. Proposed: fix the sequence by loop number.
-4. In Swap Shift, a Curator can score up to 10 with 5 finders, but a finder at most 6. This contradicts "finders score more". Proposed: cap Curator points per turn at 4.
-5. Early Key: Wing 2 would be sold about 6 weeks before Wing 2 exists. `Catalog` keeps it off sale until then.
-6. "Future lighting" can no longer be chosen by scripts; `LightingStyle` replaced it. Proposed: `Realistic`, checked on mobile in M4.
-7. The remotes table lacks events for: tutorial card closed, Curator Done, settings changes, choosing a gift recipient, starting a Daily Shift. Proposed: add each in its milestone with the same checks.
+- Win, loss, Play again, walk limit and respawn, all played through the real client.
+- Phone layout: Galaxy A06, landscape and portrait. Not checked: tablet, console, gamepad navigation.
+- Simulated bad 3G (about 400 ms ping): four loops, all correct.
+- Two or more players: not tested. The code handles groups in part, but M2 owns that.
+
+## Decisions already approved (in the GDD)
+
+Walk limit 150 s; Logbook on DPad down; Daily difficulty by loop number; Curator capped at 4 fooled points per turn; Early Key on sale only once its wing ships.
+
+## Open questions
+
+1. Jumpscare Trap: the GDD lets finders disarm it by tagging, but never says what they would see. Without a visible tell nobody can tag it. Proposed: the trapped exhibit trembles slightly every few seconds.
+2. "Future lighting" can no longer be chosen by scripts; `LightingStyle` replaced it. Proposed: `Realistic`, checked on mobile in M4.
+3. The remotes table lacks events for: tutorial card closed, Curator Done, settings changes, choosing a gift recipient, starting a Daily Shift. Proposed: add each in its milestone with the same checks.
 
 ## Waiting on the developer
 
-- `Workspace.PlayerScriptsUseInputActionSystem` = Enabled (scripts cannot read or set it). Needed for M1.
-- Max players is 60 in the place; the GDD says 6. Needed before M2 multiplayer tests.
+- A first-time tester for the M1 gate.
+- `Workspace.PlayerScriptsUseInputActionSystem` = Enabled (scripts cannot read or set it). Needed for M2 input.
+- Max players is 60; the GDD says 6. Needed before M2 multiplayer tests.
 
-## Known issues
+## Notes for later milestones
 
-- Deleted research files (`reports/`, `research_notes/`) are uncommitted. They were deleted outside this work, so they were left alone.
-- The analytics, device simulator, network simulator and profiling skill guides were loaded but not read in full. Read each before its first use (device: M1; analytics and network: M2; profiling: M4).
+- Pure walking takes the bot 13–20 s per loop; the GDD expects 60–75 s with looking. Measure real pace at the gate.
+- Skill guides still to read in full before first use: analytics (M2), profiling (M4). Device and network guides were read as far as their workflow sections.
+- The GDD's "noisy reset" anti-diff measure is not built.
+- ConfigService warns once per unpublished key; publishing configs is the developer's call.

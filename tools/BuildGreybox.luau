@@ -1,0 +1,463 @@
+--!nonstrict
+-- Builds the M1 greybox of Wing 1 into Workspace.Map (GDD: Wing 1 map layout). Edit mode only.
+-- Rerunning replaces what it built before, so do not hand-edit greybox parts.
+-- Run: require(game.ServerStorage.DevTools.BuildGreybox:Clone())()
+--
+-- Plan (x right, z down; one loop, clockwise from Portrait Hall):
+--   Break Room  Staff Room | Portrait Hall  -> Sculpture Court
+--   Airlock  ------------> |                        v
+--   Decision Hall  <------ | Gift Shop      <- Natural History
+
+local CollectionService = game:GetService("CollectionService")
+local ServerStorage = game:GetService("ServerStorage")
+
+local WALL_HEIGHT, DOOR_HEIGHT = 14, 10
+
+local ROOMS = {
+	StaffRoom = { x1 = 20, x2 = 40, z1 = -2, z2 = 18, color = Color3.fromRGB(120, 110, 95) },
+	BreakRoom = { x1 = 0, x2 = 20, z1 = -2, z2 = 18, color = Color3.fromRGB(110, 115, 105) },
+	PortraitHall = { x1 = 40, x2 = 80, z1 = 0, z2 = 30, color = Color3.fromRGB(110, 35, 50) },
+	SculptureCourt = { x1 = 80, x2 = 120, z1 = 0, z2 = 30, color = Color3.fromRGB(95, 125, 160) },
+	NaturalHistory = { x1 = 80, x2 = 120, z1 = 30, z2 = 60, color = Color3.fromRGB(80, 110, 65) },
+	GiftShop = { x1 = 40, x2 = 80, z1 = 30, z2 = 60, color = Color3.fromRGB(205, 145, 60) },
+	DecisionHall = { x1 = 10, x2 = 40, z1 = 30, z2 = 50, color = Color3.fromRGB(90, 85, 95) },
+	Airlock = { x1 = 0, x2 = 40, z1 = 18, z2 = 30, color = Color3.fromRGB(70, 75, 85) },
+}
+
+local RED, GREEN = Color3.fromRGB(200, 45, 45), Color3.fromRGB(45, 160, 80)
+local GOLD, WOOD = Color3.fromRGB(205, 165, 70), Color3.fromRGB(120, 80, 50)
+local MARBLE, CREAM = Color3.fromRGB(215, 215, 220), Color3.fromRGB(235, 225, 205)
+local DARK = Color3.fromRGB(45, 45, 50)
+
+return function()
+	local map = workspace.Map
+
+	local function clear(folder)
+		folder:ClearAllChildren()
+		return folder
+	end
+	local function ensure(parent, name)
+		local folder = parent:FindFirstChild(name)
+		if not folder then
+			folder = Instance.new("Folder")
+			folder.Name = name
+			folder.Parent = parent
+		end
+		return clear(folder)
+	end
+
+	local function part(parent, name, size, cframe, color, props)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Anchored = true
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Size = size
+		p.CFrame = if typeof(cframe) == "Vector3" then CFrame.new(cframe) else cframe
+		p.Color = color
+		for key, value in props or {} do
+			p[key] = value
+		end
+		p.Parent = parent
+		return p
+	end
+
+	local function sign(p, face, text, color)
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = face
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 40
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.GothamBold
+		label.TextScaled = true
+		label.TextColor3 = color or Color3.new(1, 1, 1)
+		label.Text = text
+		label.Parent = gui
+		gui.Parent = p
+	end
+
+	-- Structure ---------------------------------------------------------------------------------
+	for name, r in ROOMS do
+		local structure = clear(map[name].Structure)
+		clear(map[name].Exhibits)
+		clear(map[name].Lights)
+		local w, d = r.x2 - r.x1, r.z2 - r.z1
+		local cx, cz = (r.x1 + r.x2) / 2, (r.z1 + r.z2) / 2
+		part(structure, "Floor", Vector3.new(w, 1, d), Vector3.new(cx, -0.5, cz), r.color:Lerp(DARK, 0.45), { Material = Enum.Material.SmoothPlastic })
+		part(structure, "Ceiling", Vector3.new(w, 1, d), Vector3.new(cx, WALL_HEIGHT + 0.5, cz), Color3.fromRGB(70, 68, 72))
+	end
+
+	-- A wall along x or z at a fixed coordinate, with door gaps { from, to }.
+	local function wall(room, axis, at, from, to, gaps)
+		local structure = map[room].Structure
+		local color = ROOMS[room].color:Lerp(CREAM, 0.6)
+		local function piece(a, b, y1, y2)
+			if b - a > 0.01 then
+				local mid, length, height = (a + b) / 2, b - a, y2 - y1
+				local size = if axis == "x" then Vector3.new(length, height, 1) else Vector3.new(1, height, length)
+				local pos = if axis == "x" then Vector3.new(mid, (y1 + y2) / 2, at) else Vector3.new(at, (y1 + y2) / 2, mid)
+				part(structure, "Wall", size, pos, color)
+			end
+		end
+		local cursor = from
+		for _, gap in gaps or {} do
+			piece(cursor, gap[1], 0, WALL_HEIGHT)
+			piece(gap[1], gap[2], DOOR_HEIGHT, WALL_HEIGHT)
+			cursor = gap[2]
+		end
+		piece(cursor, to, 0, WALL_HEIGHT)
+	end
+	wall("PortraitHall", "z", 40, -2, 30, { { 4, 10 }, { 20, 28 } })
+	wall("GiftShop", "z", 40, 30, 60, { { 36, 44 } })
+	wall("SculptureCourt", "z", 80, 0, 30, { { 10, 20 } })
+	wall("NaturalHistory", "z", 80, 30, 60, { { 40, 50 } })
+	wall("SculptureCourt", "z", 120, 0, 30)
+	wall("NaturalHistory", "z", 120, 30, 60)
+	wall("PortraitHall", "x", 0, 40, 80)
+	wall("SculptureCourt", "x", 0, 80, 120)
+	wall("PortraitHall", "x", 30, 40, 80)
+	wall("NaturalHistory", "x", 30, 80, 120, { { 105, 115 } })
+	wall("GiftShop", "x", 60, 40, 80)
+	wall("NaturalHistory", "x", 60, 80, 120)
+	wall("DecisionHall", "x", 30, 0, 40, { { 14, 22 }, { 28, 36 } })
+	wall("DecisionHall", "z", 10, 30, 50)
+	wall("DecisionHall", "x", 50, 10, 40)
+	wall("Airlock", "z", 0, -2, 30)
+	wall("Airlock", "x", 18, 0, 40)
+	wall("StaffRoom", "x", -2, 0, 40)
+	wall("BreakRoom", "z", 20, -2, 18, { { 10, 16 } })
+
+	-- Doors, zones, spots, path -----------------------------------------------------------------
+	local doors = ensure(map, "Doors")
+	local shutter = Color3.fromRGB(95, 100, 110)
+	part(doors, "StaffDoor", Vector3.new(0.8, DOOR_HEIGHT, 6), Vector3.new(40, 5, 7), shutter)
+	part(doors, "AirlockExit", Vector3.new(0.8, DOOR_HEIGHT, 8), Vector3.new(40, 5, 24), shutter)
+	part(doors, "RedDoor", Vector3.new(8, DOOR_HEIGHT, 0.8), Vector3.new(18, 5, 30), RED)
+	part(doors, "GreenDoor", Vector3.new(8, DOOR_HEIGHT, 0.8), Vector3.new(32, 5, 30), GREEN)
+
+	local decision = map.DecisionHall.Structure
+	for _, d in { { 18, RED, "× REPORT" }, { 32, GREEN, "✓ ALL CLEAR" } } do
+		local x, color = d[1], d[2]
+		sign(part(decision, "DoorSign", Vector3.new(9, 2.6, 0.3), Vector3.new(x, 11.8, 30.7), color), Enum.NormalId.Back, d[3])
+		for _, side in { -4.3, 4.3 } do
+			part(decision, "DoorFrame", Vector3.new(0.6, DOOR_HEIGHT, 1.4), Vector3.new(x + side, 5, 30), color, { Material = Enum.Material.Neon })
+		end
+		part(decision, "DoorMat", Vector3.new(8, 0.1, 5), Vector3.new(x, 0.05, 33.5), color)
+	end
+
+	local invisible = { Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false }
+	local doorZones = clear(map.DoorZones)
+	for _, d in { { "Red", 18 }, { "Green", 32 } } do
+		local zone = part(doorZones, d[1] .. "Zone", Vector3.new(8, 12, 4), Vector3.new(d[2], 5, 26.5), RED, invisible)
+		zone:SetAttribute("Door", d[1])
+		CollectionService:AddTag(zone, "DoorZone")
+	end
+	local zones = ensure(map, "Zones")
+	for name, r in ROOMS do
+		part(zones, name, Vector3.new(r.x2 - r.x1, WALL_HEIGHT + 4, r.z2 - r.z1),
+			Vector3.new((r.x1 + r.x2) / 2, WALL_HEIGHT / 2, (r.z1 + r.z2) / 2), r.color, invisible)
+	end
+
+	local spots = ensure(map, "Spots")
+	part(spots, "Airlock", Vector3.one, CFrame.lookAt(Vector3.new(23, 3, 21), Vector3.new(40, 3, 21)), RED, invisible)
+	part(spots, "PortraitHall", Vector3.one, CFrame.lookAt(Vector3.new(46, 3, 13), Vector3.new(80, 3, 13)), RED, invisible)
+	part(spots, "StaffRoom", Vector3.one, CFrame.lookAt(Vector3.new(30, 3, 7), Vector3.new(40, 3, 7)), RED, invisible)
+
+	local nodes = clear(map.PathNodes)
+	for order, at in {
+		{ 34, 7 }, { 46, 11 }, { 60, 11 }, { 72, 14 }, { 86, 15 }, { 98, 15 }, { 109, 17 }, { 110, 30 },
+		{ 110, 42 }, { 108, 53 }, { 96, 53 }, { 86, 47 }, { 74, 45 }, { 60, 43 }, { 47, 40 }, { 36, 40 },
+	} do
+		local node = part(nodes, string.format("Node%02d", order), Vector3.one, Vector3.new(at[1], 4.5, at[2]), GOLD, invisible)
+		node:SetAttribute("Order", order)
+		CollectionService:AddTag(node, "PathNode")
+	end
+
+	-- Exhibits ----------------------------------------------------------------------------------
+	-- build(model, origin) adds parts; the pivot becomes `origin`.
+	local function exhibit(room, id, sizeClass, allowed, origin, build)
+		local model = Instance.new("Model")
+		model.Name = id
+		model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+		build(model, origin)
+		model.WorldPivot = origin
+		model:SetAttribute("ExhibitId", id)
+		model:SetAttribute("Room", room)
+		model:SetAttribute("SizeClass", sizeClass)
+		model:SetAttribute("AllowedTransforms", allowed)
+		CollectionService:AddTag(model, "Exhibit")
+		model.Parent = map[room].Exhibits
+		return model
+	end
+	local PROP = "Rotate,Swap,Scale,Recolour,Hide"
+	local STATUE = PROP .. ",FacePlayer"
+	local ball = { Shape = Enum.PartType.Ball }
+
+	-- Paintings: a composition that is clearly different upside down, and different per frame.
+	local PALETTE = {
+		Color3.fromRGB(190, 90, 60), Color3.fromRGB(70, 110, 140), Color3.fromRGB(210, 170, 80),
+		Color3.fromRGB(90, 130, 90), Color3.fromRGB(140, 90, 150), Color3.fromRGB(200, 130, 140),
+	}
+	for i = 1, 12 do
+		local north = i <= 6
+		local column = if north then i else 13 - i
+		local pos = Vector3.new(39.5 + column * 6, 6, if north then 0.8 else 29.2)
+		local origin = CFrame.lookAt(pos, pos + Vector3.new(0, 0, if north then 1 else -1))
+		exhibit("PortraitHall", string.format("PH_Portrait_%02d", i), "M", PROP, origin, function(m, o)
+			local function at(x, y, depth)
+				return o * CFrame.new(x, y, -depth)
+			end
+			local sky, ground = PALETTE[(i - 1) % 6 + 1], PALETTE[(i + 1) % 6 + 1]
+			part(m, "Frame", Vector3.new(4, 5, 0.3), at(0, 0, 0), GOLD)
+			part(m, "Canvas", Vector3.new(3.4, 4.4, 0.1), at(0, 0, 0.2), sky:Lerp(CREAM, 0.45))
+			part(m, "Ground", Vector3.new(3.4, 1.3, 0.1), at(0, -1.55, 0.25), ground)
+			part(m, "Body", Vector3.new(1.5 + i % 3 * 0.3, 1.8, 0.1), at((i % 3 - 1) * 0.4, -0.6, 0.3), PALETTE[(i + 3) % 6 + 1])
+			part(m, "Head", Vector3.new(0.1, 1.1, 1.1), at((i % 3 - 1) * 0.4, 0.85, 0.35) * CFrame.Angles(0, math.rad(90), 0),
+				Color3.fromRGB(230, 190, 160), { Shape = Enum.PartType.Cylinder })
+		end)
+	end
+	exhibit("PortraitHall", "PH_Bench_01", "M", PROP, CFrame.new(60, 0, 18), function(m, o)
+		part(m, "Seat", Vector3.new(8, 0.6, 2.4), o * CFrame.new(0, 1.7, 0), WOOD)
+		for _, x in { -3.2, 3.2 } do
+			part(m, "Leg", Vector3.new(0.6, 1.4, 2), o * CFrame.new(x, 0.7, 0), DARK)
+		end
+	end)
+	exhibit("PortraitHall", "PH_Clock_01", "S", PROP, CFrame.lookAt(Vector3.new(79.2, 9, 5), Vector3.new(0, 9, 5)), function(m, o)
+		part(m, "Face", Vector3.new(0.4, 3, 3), o * CFrame.Angles(0, math.rad(90), 0), CREAM, { Shape = Enum.PartType.Cylinder })
+		part(m, "HourHand", Vector3.new(0.2, 0.9, 0.1), o * CFrame.new(0, 0.4, -0.25), DARK)
+		part(m, "MinuteHand", Vector3.new(1.3, 0.12, 0.1), o * CFrame.new(0.6, 0, -0.25), DARK)
+	end)
+
+	local function rope(room, id, origin)
+		exhibit(room, id, "M", PROP, origin, function(m, o)
+			for _, x in { -3, 0, 3 } do
+				part(m, "Post", Vector3.new(0.4, 3, 0.4), o * CFrame.new(x, 1.5, 0), GOLD)
+			end
+			for _, x in { -1.5, 1.5 } do
+				part(m, "Rope", Vector3.new(2.7, 0.3, 0.3), o * CFrame.new(x, 2.4, 0), Color3.fromRGB(150, 25, 45))
+			end
+		end)
+	end
+	rope("PortraitHall", "PH_Rope_01", CFrame.new(51, 0, 4))
+	rope("SculptureCourt", "SC_Rope_01", CFrame.new(98, 0, 8.5))
+
+	-- Statues: a shared body, with a different pose piece so each has its own silhouette.
+	local pedestals = { { 86, 4.5 }, { 94, 4.5 }, { 102, 4.5 }, { 110, 4.5 }, { 85, 25.5 }, { 93, 25.5 }, { 101, 25.5 }, { 117, 15 } }
+	for i, at in pedestals do
+		local base = Vector3.new(at[1], 0, at[2])
+		local facing = if i == 8 then Vector3.new(-1, 0, 0) elseif at[2] < 15 then Vector3.zAxis else -Vector3.zAxis
+		exhibit("SculptureCourt", "SC_Pedestal_0" .. i, "M", "Recolour", CFrame.lookAt(base, base + facing), function(m, o)
+			part(m, "Base", Vector3.new(3, 2.4, 3), o * CFrame.new(0, 1.2, 0), Color3.fromRGB(160, 165, 175))
+			part(m, "Plaque", Vector3.new(1.6, 0.7, 0.1), o * CFrame.new(0, 1.5, -1.55), GOLD)
+		end)
+		if i < 8 then
+			local top = base + Vector3.new(0, 2.4, 0)
+			exhibit("SculptureCourt", "SC_Statue_0" .. i, "M", STATUE, CFrame.lookAt(top, top + facing), function(m, o)
+				local tint = MARBLE:Lerp(Color3.fromRGB(150, 160, 175), (i % 3) * 0.25)
+				part(m, "Body", Vector3.new(1.5, 2.6, 0.9), o * CFrame.new(0, 1.3, 0), tint)
+				part(m, "Head", Vector3.one * 1.2, o * CFrame.new(0, 3.2, 0), tint, ball)
+				part(m, "Nose", Vector3.new(0.25, 0.25, 0.4), o * CFrame.new(0, 3.2, -0.65), tint)
+				part(m, "ArmLeft", Vector3.new(0.45, 1.9, 0.5), o * CFrame.new(-1, 1.6, 0), tint)
+				part(m, "ArmRight", Vector3.new(0.45, 0.5, 1.6), o * CFrame.new(1, 2.1, -0.5), tint)
+				if i % 3 == 1 then
+					part(m, "Hat", Vector3.new(1.5, 0.5, 1.5), o * CFrame.new(0, 3.9, 0), tint)
+				elseif i % 3 == 2 then
+					part(m, "Cape", Vector3.new(2, 2.8, 0.2), o * CFrame.new(0, 1.4, 0.6), tint)
+				else
+					part(m, "Shield", Vector3.new(0.2, 1.6, 1.4), o * CFrame.new(-1.3, 1.6, -0.2), tint)
+				end
+			end)
+		end
+	end
+
+	local BONE = Color3.fromRGB(225, 215, 190)
+	exhibit("NaturalHistory", "NH_Skeleton_01", "L", "Rotate,Recolour,Hide", CFrame.new(97, 0, 43), function(m, o)
+		part(m, "Plinth", Vector3.new(14, 0.8, 5), o * CFrame.new(0, 0.4, 0), WOOD)
+		part(m, "Spine", Vector3.new(7, 0.6, 0.6), o * CFrame.new(0, 5, 0), BONE)
+		for x = -2.5, 2.5, 1 do
+			part(m, "Rib", Vector3.new(0.3, 2, 2), o * CFrame.new(x, 4, 0), BONE)
+		end
+		part(m, "Neck", Vector3.new(2.6, 0.6, 0.6), o * CFrame.new(4.3, 6, 0) * CFrame.Angles(0, 0, math.rad(50)), BONE)
+		part(m, "Skull", Vector3.new(2.4, 1.3, 1.3), o * CFrame.new(6, 7.1, 0), BONE)
+		part(m, "Tail", Vector3.new(4, 0.5, 0.5), o * CFrame.new(-5.2, 4.2, 0) * CFrame.Angles(0, 0, math.rad(25)), BONE)
+		for _, x in { -2, 2 } do
+			part(m, "Leg", Vector3.new(0.6, 4.2, 0.6), o * CFrame.new(x, 2.9, 0.9), BONE)
+			part(m, "Leg", Vector3.new(0.6, 4.2, 0.6), o * CFrame.new(x, 2.9, -0.9), BONE)
+		end
+	end)
+	for i = 1, 3 do
+		local pos = Vector3.new(117, 0, 30 + i * 7)
+		exhibit("NaturalHistory", "NH_FossilCase_0" .. i, "M", PROP, CFrame.lookAt(pos, pos - Vector3.xAxis), function(m, o)
+			part(m, "Table", Vector3.new(4, 2.6, 2.6), o * CFrame.new(0, 1.3, 0), WOOD)
+			part(m, "Glass", Vector3.new(3.8, 2, 2.4), o * CFrame.new(0, 3.6, 0), Color3.fromRGB(190, 220, 230), { Transparency = 0.8, Material = Enum.Material.Glass })
+			local spin = CFrame.Angles(0, math.rad(90), math.rad(i * 30))
+			part(m, "Fossil", Vector3.new(0.5, 1.6, 1.6), o * CFrame.new(-0.4, 3.5, 0) * spin, BONE, { Shape = Enum.PartType.Cylinder })
+			part(m, "Fossil", Vector3.new(1.5, 0.35, 0.35), o * CFrame.new(0.9, 3 + i * 0.2, 0), BONE)
+		end)
+	end
+	exhibit("NaturalHistory", "NH_Butterflies_01", "M", "Recolour,Hide", CFrame.lookAt(Vector3.new(93, 5.5, 30.8), Vector3.new(93, 5.5, 60)), function(m, o)
+		part(m, "Case", Vector3.new(7, 4, 0.3), o, WOOD)
+		part(m, "Backing", Vector3.new(6.5, 3.5, 0.1), o * CFrame.new(0, 0, -0.2), CREAM)
+		for i = 0, 7 do
+			local centre = o * CFrame.new(-2.4 + i % 4 * 1.6, 0.85 - i // 4 * 1.7, -0.3)
+			for _, side in { -1, 1 } do
+				part(m, "Butterfly", Vector3.new(0.6, 0.9, 0.1), centre * CFrame.new(side * 0.35, 0, 0) * CFrame.Angles(0, 0, side * -0.5), PALETTE[i % 6 + 1])
+			end
+		end
+	end)
+	exhibit("NaturalHistory", "NH_Diorama_01", "L", "Recolour,Hide", CFrame.lookAt(Vector3.new(97, 0, 58), Vector3.new(97, 0, 30)), function(m, o)
+		part(m, "Back", Vector3.new(9, 7, 0.3), o * CFrame.new(0, 4, 1.2), Color3.fromRGB(35, 45, 85))
+		part(m, "Ground", Vector3.new(9, 1, 2.6), o * CFrame.new(0, 0.5, 0), Color3.fromRGB(75, 90, 55))
+		part(m, "Moon", Vector3.new(0.2, 1.6, 1.6), o * CFrame.new(2.6, 6, 1) * CFrame.Angles(0, math.rad(90), 0), CREAM, { Shape = Enum.PartType.Cylinder })
+		part(m, "Trunk", Vector3.new(0.6, 5, 0.6), o * CFrame.new(-2, 3.4, 0), WOOD)
+		part(m, "Branch", Vector3.new(3, 0.3, 0.3), o * CFrame.new(-0.6, 4.4, 0), WOOD)
+		part(m, "Bird", Vector3.new(1, 0.8, 0.7), o * CFrame.new(0.4, 5, 0), Color3.fromRGB(190, 90, 60))
+	end)
+	exhibit("NaturalHistory", "NH_Globe_01", "M", PROP, CFrame.new(86, 0, 55), function(m, o)
+		part(m, "Stand", Vector3.new(2, 2, 2), o * CFrame.new(0, 1, 0), WOOD)
+		-- AnomalyFXController turns everything inside "Spinner".
+		local spinner = Instance.new("Model")
+		spinner.Name = "Spinner"
+		spinner.Parent = m
+		local centre = o * CFrame.new(0, 4, 0)
+		part(spinner, "Ocean", Vector3.one * 4, centre, Color3.fromRGB(60, 110, 170), ball)
+		for i = 0, 4 do
+			part(spinner, "Land", Vector3.one * (1.5 + i % 2 * 0.5),
+				centre * CFrame.Angles(0, math.rad(i * 72), math.rad(i % 2 * 50 - 20)) * CFrame.new(1.45, 0, 0), Color3.fromRGB(95, 150, 80), ball)
+		end
+		spinner.WorldPivot = centre
+	end)
+
+	exhibit("GiftShop", "GS_Shelf_01", "L", "Recolour", CFrame.lookAt(Vector3.new(60, 0, 32), Vector3.new(60, 0, 60)), function(m, o)
+		for _, y in { 2.5, 5.5 } do
+			part(m, "Shelf", Vector3.new(14, 0.3, 2), o * CFrame.new(0, y, 0), WOOD)
+		end
+		for _, x in { -7, 7 } do
+			part(m, "Side", Vector3.new(0.3, 7, 2), o * CFrame.new(x, 3.5, 0), WOOD)
+		end
+	end)
+	for i, color in { Color3.fromRGB(230, 150, 170), Color3.fromRGB(150, 110, 80), Color3.fromRGB(130, 180, 200) } do
+		local pos = Vector3.new(66 - i * 3, 2.65, 32)
+		exhibit("GiftShop", "GS_Plush_0" .. i, "S", PROP, CFrame.lookAt(pos, pos + Vector3.zAxis), function(m, o)
+			part(m, "Body", Vector3.one * 1.1, o * CFrame.new(0, 0.55, 0), color, ball)
+			part(m, "Head", Vector3.one * 0.9, o * CFrame.new(0, 1.35, -0.1), color, ball)
+			part(m, "EarLeft", Vector3.one * 0.35, o * CFrame.new(-0.35, 1.8, -0.1), color, ball)
+			part(m, "EarRight", Vector3.one * 0.35, o * CFrame.new(0.35, 1.8, -0.1), color, ball)
+		end)
+	end
+	exhibit("GiftShop", "GS_PriceTags_01", "S", "Recolour,Hide", CFrame.lookAt(Vector3.new(60, 2.5, 33.1), Vector3.new(60, 2.5, 60)), function(m, o)
+		for i = -3, 3 do
+			part(m, "Tag", Vector3.new(1, 0.6, 0.1), o * CFrame.new(i * 1.9, 0, 0), Color3.fromRGB(245, 205, 60))
+		end
+	end)
+	exhibit("GiftShop", "GS_Mugs_01", "M", PROP, CFrame.new(68, 0, 55), function(m, o)
+		part(m, "Table", Vector3.new(5, 2.6, 4), o * CFrame.new(0, 1.3, 0), WOOD)
+		for row = 0, 2 do
+			for i = 0, 2 - row do
+				part(m, "Mug", Vector3.new(1, 0.9, 0.9), o * CFrame.new((i - (2 - row) / 2) * 1.1, 3.1 + row, 0) * CFrame.Angles(0, 0, math.rad(90)),
+					PALETTE[row + 1], { Shape = Enum.PartType.Cylinder })
+			end
+		end
+	end)
+	exhibit("GiftShop", "GS_Postcards_01", "M", PROP, CFrame.new(56, 0, 55), function(m, o)
+		part(m, "Pole", Vector3.new(0.4, 6, 0.4), o * CFrame.new(0, 3, 0), DARK)
+		for i = 0, 5 do
+			part(m, "Card", Vector3.new(1.3, 0.9, 0.1), o * CFrame.new(i % 2 * 1.6 - 0.8, 2.4 + i // 2 * 1.3, -0.4), PALETTE[i + 1])
+		end
+	end)
+	exhibit("GiftShop", "GS_Till_01", "S", PROP, CFrame.new(47, 0, 54), function(m, o)
+		part(m, "Counter", Vector3.new(8, 3, 2.4), o * CFrame.new(0, 1.5, 0), WOOD)
+		part(m, "Till", Vector3.new(1.8, 1.3, 1.5), o * CFrame.new(0, 3.65, 0), DARK)
+	end)
+	exhibit("GiftShop", "GS_SnowGlobe_01", "S", PROP, CFrame.new(44.5, 3, 54), function(m, o)
+		part(m, "Base", Vector3.new(1.2, 0.4, 1.2), o * CFrame.new(0, 0.2, 0), WOOD)
+		part(m, "Dome", Vector3.one * 1.4, o * CFrame.new(0, 1, 0), Color3.fromRGB(200, 230, 240), { Shape = Enum.PartType.Ball, Transparency = 0.5 })
+		part(m, "Tree", Vector3.new(0.4, 0.8, 0.4), o * CFrame.new(0, 0.8, 0), Color3.fromRGB(60, 130, 70))
+	end)
+	exhibit("GiftShop", "GS_MusicBox_01", "S", PROP, CFrame.new(49.5, 3, 54), function(m, o)
+		part(m, "Box", Vector3.new(1.4, 0.8, 1), o * CFrame.new(0, 0.4, 0), Color3.fromRGB(140, 60, 70))
+		part(m, "Lid", Vector3.new(1.4, 0.8, 0.1), o * CFrame.new(0, 1.1, 0.5), GOLD)
+	end)
+	exhibit("GiftShop", "GS_Mannequin_01", "M", STATUE, CFrame.lookAt(Vector3.new(44, 0, 33), Vector3.new(60, 0, 45)), function(m, o)
+		part(m, "Pole", Vector3.new(0.4, 2.4, 0.4), o * CFrame.new(0, 1.2, 0), DARK)
+		part(m, "Torso", Vector3.new(1.8, 2.4, 1), o * CFrame.new(0, 3.6, 0), CREAM)
+		part(m, "Head", Vector3.one * 1.2, o * CFrame.new(0, 5.5, 0), CREAM, ball)
+	end)
+	exhibit("GiftShop", "GS_ExitSign_01", "S", "Recolour,Hide", CFrame.lookAt(Vector3.new(40.8, 11.8, 40), Vector3.new(80, 11.8, 40)), function(m, o)
+		local plate = part(m, "Plate", Vector3.new(4, 1.6, 0.3), o, GREEN)
+		sign(plate, Enum.NormalId.Front, "EXIT")
+	end)
+
+	-- Lights ------------------------------------------------------------------------------------
+	local function ceilingLight(room, x, z)
+		local panel = part(map[room].Lights, "Panel", Vector3.new(4, 0.3, 2), Vector3.new(x, WALL_HEIGHT - 0.2, z), Color3.fromRGB(255, 235, 200), { Material = Enum.Material.Neon })
+		local light = Instance.new("PointLight")
+		light.Range, light.Brightness, light.Color = 30, 0.45, Color3.fromRGB(255, 230, 190)
+		light.Parent = panel
+		return panel
+	end
+	for name, r in ROOMS do
+		local cz = (r.z1 + r.z2) / 2
+		if name == "GiftShop" then
+			ceilingLight(name, 70, cz)
+			exhibit(name, "GS_CeilingLight_01", "S", "Hide", CFrame.new(52, WALL_HEIGHT - 0.2, cz), function(m)
+				ceilingLight(name, 52, cz).Parent = m
+			end)
+		elseif r.x2 - r.x1 >= 40 then
+			ceilingLight(name, r.x1 + 11, cz)
+			ceilingLight(name, r.x2 - 11, cz)
+		else
+			ceilingLight(name, (r.x1 + r.x2) / 2, cz)
+		end
+	end
+
+	-- Anomaly props -----------------------------------------------------------------------------
+	local props = clear(ServerStorage.AnomalyProps)
+	local function prop(name, build)
+		local model = Instance.new("Model")
+		model.Name = name
+		build(model)
+		model.WorldPivot = CFrame.identity
+		model.Parent = props
+	end
+	prop("RubberDuck", function(m)
+		local yellow = Color3.fromRGB(255, 210, 40)
+		part(m, "Body", Vector3.new(3.4, 3.4, 3.4), Vector3.new(0, 1.5, 0), yellow, ball)
+		part(m, "Head", Vector3.one * 2.2, Vector3.new(0, 3.7, -0.8), yellow, ball)
+		part(m, "Beak", Vector3.new(0.9, 0.35, 0.8), Vector3.new(0, 3.6, -2.1), Color3.fromRGB(240, 130, 30))
+		part(m, "EyeLeft", Vector3.one * 0.35, Vector3.new(-0.5, 4.1, -1.7), DARK, ball)
+		part(m, "EyeRight", Vector3.one * 0.35, Vector3.new(0.5, 4.1, -1.7), DARK, ball)
+	end)
+	prop("TrafficCone", function(m)
+		local orange = Color3.fromRGB(240, 110, 30)
+		part(m, "Base", Vector3.new(1.8, 0.2, 1.8), Vector3.new(0, 0, 0), orange)
+		for i, width in { 1.3, 1, 0.7, 0.4 } do
+			part(m, "Ring", Vector3.new(0.6, width, width), CFrame.new(0, i * 0.6 - 0.2, 0) * CFrame.Angles(0, 0, math.rad(90)),
+				if i == 2 then Color3.new(1, 1, 1) else orange, { Shape = Enum.PartType.Cylinder })
+		end
+	end)
+
+	-- Template leftovers and spawn --------------------------------------------------------------
+	local baseplate = workspace:FindFirstChild("Baseplate")
+	if baseplate then
+		baseplate:Destroy()
+	end
+	local spawn = workspace:FindFirstChildOfClass("SpawnLocation") or Instance.new("SpawnLocation")
+	spawn:ClearAllChildren()
+	spawn.Anchored = true
+	spawn.Size = Vector3.new(8, 0.2, 8)
+	spawn.CFrame = CFrame.lookAt(Vector3.new(28, 0.1, 7), Vector3.new(40, 0.1, 7))
+	spawn.Color = ROOMS.StaffRoom.color
+	spawn.Duration = 0
+	spawn.Parent = workspace
+
+	local lighting = game:GetService("Lighting")
+	lighting.ClockTime = 0
+	lighting.Ambient = Color3.fromRGB(78, 74, 84)
+	lighting.OutdoorAmbient = Color3.fromRGB(60, 60, 80)
+	lighting.Brightness = 1.5
+
+	return #CollectionService:GetTagged("Exhibit")
+end

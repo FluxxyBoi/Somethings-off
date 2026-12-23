@@ -58,7 +58,9 @@ export type Profile = {
 	pass: { season: number, premium: boolean, xp: number, claimed: { [string]: boolean } },
 	starterPackBought: boolean,
 	receipts: { [string]: number },
+	scareCredits: number,
 	settings: {
+		scares: boolean,
 		captions: boolean,
 		colourBlind: boolean,
 		reducedMotion: boolean,
