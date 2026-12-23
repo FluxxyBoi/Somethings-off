@@ -12,6 +12,15 @@ Read this first when resuming, then check `git status` and the Studio place. Rul
 | M5 Progression and monetization | Built 2026-12-24. Gate passed in Studio test mode: purchase flows work and receipts are idempotent. Real prompts need real product IDs |
 | M6 | Not started |
 
+## Where we stopped (2026-12-24)
+
+M5 is finished and committed; the place is saved, not published. Nothing is half done. Next session:
+
+1. Get the developer's answer on Rewarded Video (open question 4). Until then it stays off and the GDD keeps its old text.
+2. Quick rechecks of late M5 changes that were not tested again: a paid scare waits 3 s into the walk; the Curator countdown in the top box on a phone; the shop and logbook buttons hide on the results screen.
+3. Start M6 (GDD milestones table): mobile UX pass, accessibility, thumbnails from real frames, badges, performance pass, launch checklist. Look at portrait for every menu page and at tablet sizes there.
+4. Then the human tests for the M1 and M3 gates.
+
 ## How to run things
 
 - Sync: `argon serve .`, with the Argon plugin connected in Studio. If Studio stops matching the files, open the Argon window: it may be waiting for "Accept". New top-level folders must exist before they are mapped in `default.project.json`.
