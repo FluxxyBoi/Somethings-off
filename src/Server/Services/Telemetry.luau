@@ -71,6 +71,15 @@ function Telemetry.event(player: Player, name: string, value: number?, fields: {
 	end)
 end
 
+-- Every Ticket earned or spent. `kind` is an AnalyticsEconomyTransactionType name.
+function Telemetry.tickets(player: Player, change: number, balance: number, kind: string, source: string)
+	remember(player, "tickets", change, { kind, source, tostring(balance) })
+	local flow = if change > 0 then Enum.AnalyticsEconomyFlowType.Source else Enum.AnalyticsEconomyFlowType.Sink
+	send(function()
+		AnalyticsService:LogEconomyEvent(player, flow, "Tickets", math.abs(change), balance, kind, source)
+	end)
+end
+
 function Telemetry.Start()
 	local function onPlayer(player: Player)
 		if not done[player] then

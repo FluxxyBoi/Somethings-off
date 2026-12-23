@@ -43,6 +43,7 @@ export type Profile = {
 		reveal: string?,
 		title: string?,
 		flashlight: string?,
+		scare: string?,
 		emotes: { string },
 	},
 	stats: {
@@ -54,10 +55,21 @@ export type Profile = {
 		loneWolf: number,
 		curatorFools: number,
 	},
-	daily: { lastDate: string?, streak: number, freezeWeek: string?, todayResult: { [string]: any }? },
+	-- Days are whole UTC days since 1970. startedDay uses up the scored attempt; lastDay finished one.
+	daily: {
+		startedDay: number?,
+		lastDay: number?,
+		streak: number,
+		freezeWeek: number?,
+		todayResult: { day: number, points: number, grid: string }?,
+	},
+	weekly: { week: number, counts: { [string]: number }, done: { [string]: boolean } },
 	pass: { season: number, premium: boolean, xp: number, claimed: { [string]: boolean } },
 	starterPackBought: boolean,
-	receipts: { [string]: number },
+	starterPackOffered: boolean,
+	milestones: { [string]: boolean }, -- logbook and streak rewards already given
+	receipts: { [string]: number }, -- purchaseId -> when; the last 100
+	pendingGifts: { [string]: number }, -- product id -> who the next purchase of it is for
 	scareCredits: number,
 	settings: {
 		scares: boolean,

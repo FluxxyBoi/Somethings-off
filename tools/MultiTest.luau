@@ -48,6 +48,11 @@ function MultiTest.config(section, key, value)
 	return game.ServerStorage:WaitForChild("TestAgent"):Invoke("config", section, key, value)
 end
 
+-- MultiTest.call("ProfileService", "get", player) runs a service function in the live game.
+function MultiTest.call(service, name, ...)
+	return game.ServerStorage:WaitForChild("TestAgent"):Invoke("call", service, name, ...)
+end
+
 -- One line per player with their funnel steps, and one per custom event.
 function MultiTest.telemetry()
 	local recent, steps = game.ServerStorage:WaitForChild("TestAgent"):Invoke("telemetry")

@@ -587,7 +587,7 @@ Each wing reuses the same modular kit (walls, arches, floors, cases, pedestals) 
 | Group | Items | Count |
 | --- | --- | --- |
 | Modular kit | Wall straight, wall corner, arch, doorway, floor tile, skylight, ceiling, baseboard, column, velvet rope post and rope, bench, sign plate | ≈ 25 pieces |
-| Portrait Hall | 12 framed paintings (original image textures, each with alternate textures for anomalies), wall clock | 13 + alternates |
+| Portrait Hall | 12 framed paintings (original low-relief models built from simple shapes, each with alternate parts for anomalies; no image textures), wall clock | 13 + alternates |
 | Sculpture Court | 7 statues and busts (one riggable for pose changes), 8 pedestals, plaques | ≈ 16 |
 | Natural History | Dinosaur skeleton (tail and skull separable), 3 fossil cases with 6 fossils, bird diorama, stuffed bird, butterfly case, globe | ≈ 14 |
 | Gift Shop | Plush (3 types), mug, postcard rack, till, snow globe, music box, mannequin, shelves, EXIT sign | ≈ 12 |

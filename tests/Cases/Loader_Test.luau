@@ -10,7 +10,7 @@ return function(t)
 	t.test("every GDD service exists and loads", function()
 		for _, name in {
 			"AnomalyService", "CuratorService", "DailyService", "LiveConfig", "MatchController", "MonetizationService",
-			"NightPassService", "ProfileService", "ScareService", "ScoreService", "ShiftDirector", "ShopService",
+			"NightPassService", "ProfileService", "ProgressService", "ScareService", "ScoreService", "ShiftDirector", "ShopService",
 			"SocialWrapper", "TagService", "Telemetry", "VoteService",
 		} do
 			expect.equal(type(require(game.ServerScriptService.Services[name])), "table")

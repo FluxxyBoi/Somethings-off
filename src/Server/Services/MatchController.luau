@@ -22,7 +22,10 @@ local TICK = 0.1
 
 local AnomalyService: any
 local CuratorService: any
+local DailyService: any
 local LiveConfig: any
+local ProfileService: any
+local ProgressService: any
 local ScoreService: any
 local ShiftDirector: any
 local TagService: any
@@ -49,17 +52,30 @@ local board: Board = {}
 local missed: { [string]: number } = {} -- logName -> how many players missed it this match
 local newFinds: { [Player]: { string } } = {}
 
--- Per session until profiles arrive in M5.
+-- This session only. What a player keeps is in their profile.
 local finishedMatches: { [Player]: number } = {}
 local loopsPlayed: { [Player]: number } = {}
 local idleLoops: { [Player]: number } = {}
 local found: { [Player]: { [string]: boolean } } = {}
 local lastUsed: { [string]: number } = {}
 
+-- Daily Shift: the plan for the day the match began, who is on their scored attempt, and each
+-- player's results so far, one character per loop.
+local dailyDay = 0
+local dailyPlan: { any } = {}
+local dailyScored: { [Player]: boolean } = {}
+local dailyGrid: { [Player]: string } = {}
+
 type ModeChoice = { player: Player, mode: Types.ModeId }
 local modeVotes: { ModeChoice } = {}
 
 -- Players -------------------------------------------------------------------------------------
+
+-- Has never finished a shift. Only meaningful once the profile has settled.
+local function isNew(player: Player): boolean
+	local profile = ProfileService.get(player)
+	return (finishedMatches[player] or 0) == 0 and (profile == nil or profile.stats.shifts == 0)
+end
 
 local function readyPlayers(): { Player }
 	local list = {}
@@ -68,7 +84,7 @@ local function readyPlayers(): { Player }
 			benched[player] = nil
 			idleLoops[player] = 0
 		end
-		if player.Presence == Enum.PlayerPresence.Connected and Zones.position(player) and not benched[player] then
+		if player.Presence == Enum.PlayerPresence.Connected and Zones.position(player) and not benched[player] and ProfileService.isSettled(player) then
 			table.insert(list, player)
 		end
 	end
@@ -153,7 +169,7 @@ local function sendState(player: Player)
 		correctLoops = state.correctLoops,
 		strikes = state.strikes,
 		timerEndsAt = state.timerEndsAt,
-		guided = (finishedMatches[player] or 0) == 0,
+		guided = ProfileService.isSettled(player) and isNew(player),
 		ownLoop = (loopsPlayed[player] or 0) + 1,
 		hintDelay = LiveConfig.get("walkHintDelay"),
 		role = roleOf(player),
@@ -388,10 +404,11 @@ local function chooseAnomaly(streaks: any): Types.AnomalyDef?
 	local seen, sinceUsed = {}, {}
 	local tutorialId: string? = nil
 	for _, player in participants do
-		for id in found[player] or {} do
+		local profile = ProfileService.get(player)
+		for id in if profile then profile.logbook else found[player] or {} do
 			seen[id] = true
 		end
-		if (finishedMatches[player] or 0) == 0 then
+		if isNew(player) then
 			tutorialId = Config.Shift.tutorialAnomaly
 		end
 	end
@@ -420,8 +437,11 @@ local function noteFinds(def: Types.AnomalyDef)
 	for _, player in voters() do
 		if VoteService.voteOf(player) == "Red" then
 			found[player] = found[player] or {}
-			if not found[player][def.id] then
-				found[player][def.id] = true
+			local profile = ProfileService.get(player)
+			local known = found[player][def.id] or (profile ~= nil and profile.logbook[def.id] ~= nil)
+			found[player][def.id] = true
+			if not known then
+				ProgressService.found(player, def)
 				newFinds[player] = newFinds[player] or {}
 				table.insert(newFinds[player], def.logName)
 			end
@@ -429,6 +449,22 @@ local function noteFinds(def: Types.AnomalyDef)
 	end
 end
 
+-- Does this loop pay XP and Tickets? Not in Daily practice, where the answers are known.
+local function earns(player: Player): boolean
+	return state.mode ~= "DailyShift" or dailyScored[player] == true
+end
+
+local function beginDaily()
+	dailyDay = DailyService.today()
+	local defs = AnomalyDefs.withOverrides(allDefs, LiveConfig.get("anomalyOverrides"))
+	dailyPlan = ShiftDirector.planDaily(defs, Seed.forDay(os.time()))
+	for _, player in participants do
+		dailyScored[player] = DailyService.begin(player, dailyDay)
+		dailyGrid[player] = ""
+	end
+end
+
+-- Also plays the Daily Shift, which only differs in where the anomalies come from.
 local function runNightShift()
 	local streaks = { normal = 0, anomaly = 0, category = nil :: string? }
 	for _, player in participants do
@@ -441,7 +477,7 @@ local function runNightShift()
 	Stage.setDoor("StaffDoor", true)
 
 	while not shiftIsOver() do
-		local def = chooseAnomaly(streaks)
+		local def = if state.mode == "DailyShift" then dailyPlan[state.loop] or nil else chooseAnomaly(streaks)
 		if def and not AnomalyService.apply(def) then
 			def = nil
 		end
@@ -471,6 +507,13 @@ local function runNightShift()
 			local scores = ScoreService.nightLoop(voters(), votes, tags, AnomalyService.targets())
 			addScores(scores)
 			countMissed(scores, tags, votes)
+			for player, score in scores do
+				local categories = if def and score.exact > 0 then { def.category } else {}
+				ProgressService.loop(player, score, categories, earns(player))
+				if dailyGrid[player] then
+					dailyGrid[player] ..= if score.correct == nil then "-" elseif score.correct then "1" else "0"
+				end
+			end
 			reveal(if right then "right" else "wrong", votes, scores)
 			state.loop += 1
 			endLoop()
@@ -567,7 +610,18 @@ local function runSwapShift()
 				local scores, curatorPoints = ScoreService.swapTurn(voters(), votes, tags, AnomalyService.targets())
 				addScores(scores)
 				countMissed(scores, tags, votes)
+				local fooled, finders = 0, 0
+				for finder, score in scores do
+					ProgressService.loop(finder, score, {}, true)
+					if score.correct ~= nil then
+						finders += 1
+						local missedOne = if wasBluff then not score.correct else score.exact < #AnomalyService.targets()
+						fooled += if missedOne then 1 else 0
+					end
+				end
 				if board[player] then
+					board[player].curated = true
+					ProgressService.curated(player, fooled, finders)
 					board[player].points += curatorPoints
 					board[player].fooled += curatorPoints
 				end
@@ -609,8 +663,27 @@ local function sendResults()
 			worst, worstCount = name, count
 		end
 	end
+	local won = state.mode == "SwapShift" or state.correctLoops >= Config.Shift.hoursToWin
 	for _, player in participants do
-		finishedMatches[player] = (finishedMatches[player] or 0) + 1
+		local row = board[player]
+		if row.votes > 0 or row.curated then -- not for someone who stood still all match
+			finishedMatches[player] = (finishedMatches[player] or 0) + 1
+			ProgressService.finish(player, won, state.strikes, earns(player), state.mode)
+		end
+		local daily = nil
+		if state.mode == "DailyShift" then
+			local scored = dailyScored[player] == true and row.votes > 0
+			DailyService.finish(player, dailyDay, scored, row.points, dailyGrid[player] or "")
+			local profile = ProfileService.get(player)
+			daily = {
+				day = dailyDay,
+				scored = scored,
+				grid = dailyGrid[player] or "",
+				streak = if profile then profile.daily.streak else 0,
+			}
+		end
+		local gains = ProgressService.gains(player)
+		local profile = ProfileService.get(player)
 		Telemetry.step(player, "Shift Ended")
 		Net.get("ResultsData"):FireClient(player, {
 			mode = state.mode,
@@ -620,6 +693,12 @@ local function sendResults()
 			rows = rows,
 			walkedPast = worst,
 			newFinds = newFinds[player] or {},
+			daily = daily,
+			xp = gains.xp,
+			tickets = gains.tickets,
+			notices = gains.notices,
+			rank = if profile then profile.rank else nil,
+			rankXp = if profile then profile.xp else nil,
 		})
 	end
 end
@@ -677,6 +756,9 @@ local function runMatch()
 	table.clear(board)
 	table.clear(missed)
 	table.clear(newFinds)
+	table.clear(dailyScored)
+	table.clear(dailyGrid)
+	ProgressService.beginMatch()
 	for _, player in participants do
 		board[player] = ScoreService.newRow()
 	end
@@ -689,6 +771,9 @@ local function runMatch()
 	if state.mode == "SwapShift" then
 		runSwapShift()
 	else
+		if state.mode == "DailyShift" then
+			beginDaily()
+		end
 		runNightShift()
 	end
 end
@@ -696,7 +781,10 @@ end
 function MatchController.Init(modules: { [string]: any })
 	AnomalyService = modules.AnomalyService
 	CuratorService = modules.CuratorService
+	DailyService = modules.DailyService
 	LiveConfig = modules.LiveConfig
+	ProfileService = modules.ProfileService
+	ProgressService = modules.ProgressService
 	ScoreService = modules.ScoreService
 	ShiftDirector = modules.ShiftDirector
 	TagService = modules.TagService
@@ -712,7 +800,7 @@ local function onModeVote(player: Player, modeId: string)
 	if not table.find(participants, player) then
 		return
 	end
-	if modeId ~= "NightShift" and not (modeId == "SwapShift" and #readyPlayers() >= 2) then
+	if modeId ~= "NightShift" and modeId ~= "DailyShift" and not (modeId == "SwapShift" and #readyPlayers() >= 2) then
 		return
 	end
 	Activity.touch(player)
@@ -744,6 +832,7 @@ local function onPlayer(player: Player)
 end
 
 function MatchController.Start()
+	ProfileService.onLoaded(sendState) -- now it is known whether to show the tutorial
 	RemoteGuard.listen("ModeVote", onModeVote)
 	TagService.setRule(function(player)
 		return state.phase == "Walk"
@@ -756,7 +845,7 @@ function MatchController.Start()
 		task.spawn(onPlayer, player)
 	end
 	Players.PlayerRemoving:Connect(function(player)
-		for _, map in { finishedMatches, loopsPlayed, idleLoops, found, benched, newFinds, board } :: { any } do
+		for _, map in { finishedMatches, loopsPlayed, idleLoops, found, benched, newFinds, board, dailyScored, dailyGrid } :: { any } do
 			map[player] = nil
 		end
 	end)

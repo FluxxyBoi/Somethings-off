@@ -60,7 +60,7 @@ Read this first when resuming, then check `git status` and the Studio place. Rul
 - `art/build_kit.py` writes 72 original meshes (29,672 triangles) to `art/export/kit.obj`; Blender smooths them and exports `art/export/kit.glb`. The Blender add-on's safe mode is on and stays on, so scripts there import files instead of running them.
 - Uploaded with the developer's approval as model 93394015702641 (group-owned, approved). It sits unpacked in `ServerStorage.Kit` as `Kit_<Piece>`; `BuildGreybox` clones from there and falls back to plain parts if one is missing. The importer turns every mesh half a turn; `mesh()` undoes that.
 - Materials, trim, columns, wall lamps, skylight with moonlight, Staff Room and Break Room furniture, `LightingStyle = Realistic`. The template's blur and sun-ray effects are off, because blur hides anomalies. Statues are plain stone, not veined marble: the veins hid their faces.
-- Proposed GDD change, not answered yet: paintings built from flat meshes and parts instead of image textures.
+- Paintings are built from simple shapes instead of image textures: approved 2026-12-23, GDD updated.
 
 ## M4 part 3: audio (done, not judged by ear)
 
@@ -83,7 +83,7 @@ Walk limit 150 s; Logbook on DPad down; Daily difficulty by loop number; Curator
 
 1. "Future lighting" can no longer be chosen by scripts; `LightingStyle` replaced it. `Realistic` is in use, looks right and holds 60 fps on a simulated phone.
 2. The remotes table lacks events for: settings changes, choosing a gift recipient, starting a Daily Shift. Proposed: add each in its milestone. (Curator Done reuses `CuratorApply`; the tutorial card counts as closed at the first walk.)
-3. Jumpscare Trap (M5): tell and disarm are approved and in the GDD. The "must have twitched once near the finder" rule is an interpretation, to confirm.
+3. Jumpscare Trap (M5): answered 2026-12-23. The trap fires only after it has twitched at least once near that finder, as the GDD says.
 
 ## Waiting on the developer
 

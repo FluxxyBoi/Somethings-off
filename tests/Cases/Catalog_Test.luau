@@ -30,13 +30,55 @@ return function(t)
 
 	t.test("no cosmetic mixes Robux and Tickets", function()
 		for _, item in Catalog.Cosmetics do
-			expect.truthy((item.robux == nil) ~= (item.tickets == nil))
+			local prices = (if item.robux then 1 else 0) + (if item.tickets then 1 else 0) + (if item.pass then 1 else 0)
+			expect.truthy(prices <= 1)
+			expect.truthy(item.pass == nil or Catalog.Passes[item.pass] ~= nil)
+		end
+	end)
+
+	t.test("the shop has 30 items and 5 scare skins, priced inside the GDD's ranges", function()
+		local robux = {
+			uniform = { 149, 349 }, hat = { 79, 149 }, tag = { 49, 129 }, stamp = { 79, 149 }, reveal = { 99, 249 },
+			emote = { 49, 99 }, title = { 49, 99 }, scare = { 79, 199 }, flashlight = { 79, 199 },
+		}
+		local tickets = {
+			uniform = { 400, 600 }, hat = { 200, 350 }, tag = { 150, 300 }, stamp = { 250, 250 }, emote = { 200, 200 },
+			title = { 150, 150 }, flashlight = { 250, 250 },
+		}
+		local items, skins = 0, 0
+		for id, item in Catalog.Cosmetics do
+			local range = if item.robux then robux[item.slot] elseif item.tickets then tickets[item.slot] else nil
+			local price = item.robux or item.tickets
+			if price then
+				if not range or price < range[1] or price > range[2] then
+					error(id .. " is outside the price range")
+				end
+				if item.slot == "scare" then
+					skins += 1
+				else
+					items += 1
+				end
+			end
+		end
+		expect.equal(items, 30)
+		expect.equal(skins, 5)
+	end)
+
+	t.test("bundles hold 3 or 4 shop items and cost less than buying them apart", function()
+		for _, bundle in Catalog.Bundles do
+			expect.truthy(#bundle.items >= 3 and #bundle.items <= 4)
+			expect.truthy(bundle.price >= 299 and bundle.price <= 499)
+			local apart = 0
+			for _, id in bundle.items do
+				apart += Catalog.Cosmetics[id].robux
+			end
+			expect.truthy(bundle.price < apart)
 		end
 	end)
 
 	t.test("real ids are never reused", function()
 		local seen = {}
-		for _, group in { Catalog.Passes, Catalog.Products } do
+		for _, group in { Catalog.Passes, Catalog.Products, Catalog.Bundles } do
 			for _, item in group do
 				if item.id ~= 0 then
 					expect.falsy(seen[item.id])

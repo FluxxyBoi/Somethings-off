@@ -14,13 +14,15 @@ local Telemetry = require(Services:WaitForChild("Telemetry"))
 
 local agent = Instance.new("BindableFunction")
 agent.Name = "TestAgent"
-agent.OnInvoke = function(command, section, key, value)
+agent.OnInvoke = function(command, section, key, value, ...)
 	if command == "config" then
 		assert(Config[section][key] ~= nil, "unknown setting")
 		Config[section][key] = value
 		return Config[section][key]
 	elseif command == "telemetry" then
 		return Telemetry.recent, Telemetry.STEPS
+	elseif command == "call" then -- section is a service name, key one of its functions
+		return require(Services:WaitForChild(section))[key](value, ...)
 	end
 	error("unknown command")
 end

@@ -1,11 +1,11 @@
 --!strict
--- Pass checks, ProcessReceipt, Plus status, gifting, Rewarded Video hook, behind a mockable adapter.
--- Skeleton: built in M5.
+-- Game pass checks, receipts, gifts. Purchases arrive in M5 part 2.
 
 local MonetizationService = {}
 
-function MonetizationService.Init(_modules: { [string]: any }) end
-
-function MonetizationService.Start() end
+-- Applied to Tickets from shifts, not to rewards or purchases.
+function MonetizationService.ticketMultiplier(_player: Player): number
+	return 1
+end
 
 return MonetizationService

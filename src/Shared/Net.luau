@@ -81,6 +81,21 @@ Net.ClientToServer = {
 			return isInteger(tier, 1, 50)
 		end,
 	},
+	SetSetting = {
+		rate = 5,
+		burst = 10,
+		check = function(name, value)
+			return isId(name) and (type(value) == "boolean" or (type(value) == "number" and value >= 0 and value <= 1))
+		end,
+	},
+	-- Opens a Robux purchase prompt. targetUserId is set when it is a gift.
+	BuyRequest = {
+		rate = 1,
+		burst = 3,
+		check = function(key, targetUserId)
+			return isId(key) and (targetUserId == nil or isInteger(targetUserId, 1, 2 ^ 53))
+		end,
+	},
 	ScareRequest = {
 		rate = 1,
 		burst = 2,
@@ -90,7 +105,7 @@ Net.ClientToServer = {
 	},
 } :: { [string]: ClientRemote }
 
-Net.ServerToClient = { "StateUpdate", "TagsUpdate", "RevealData", "ResultsData", "ProfileUpdate", "ScarePlay" }
+Net.ServerToClient = { "StateUpdate", "TagsUpdate", "RevealData", "ResultsData", "ProfileUpdate", "ScarePlay", "DailyBoard", "Notice" }
 
 -- Server only: creates the RemoteEvents. Safe to call twice.
 function Net.createRemotes()

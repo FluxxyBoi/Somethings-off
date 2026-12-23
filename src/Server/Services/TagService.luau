@@ -18,6 +18,7 @@ local TagService = {}
 export type Tag = { player: Player, exhibitId: string }
 
 local AnomalyService: any
+local ProgressService: any
 local Telemetry: any
 
 local tags: { Tag } = {} -- in placing order
@@ -85,6 +86,7 @@ local function onTag(player: Player, exhibitId: string)
 	if mayTag(player) and TagService.fits(tags, player, exhibitId) and TagService.canReach(player, exhibitId) then
 		table.insert(tags, { player = player, exhibitId = exhibitId })
 		Telemetry.step(player, "First Tag")
+		ProgressService.tagged(player)
 		broadcast()
 	end
 end
@@ -169,6 +171,7 @@ end
 
 function TagService.Init(modules: { [string]: any })
 	AnomalyService = modules.AnomalyService
+	ProgressService = modules.ProgressService
 	Telemetry = modules.Telemetry
 end
 
