@@ -116,6 +116,75 @@ local function flicker(model: Model): Effect?
 	}
 end
 
+-- For exhibits without a lamp of their own: the whole thing falls dark and comes back.
+local function flickerAny(model: Model): Effect?
+	if model:FindFirstChildWhichIsA("Light", true) and model:GetAttribute("ExhibitId") == "GS_CeilingLight_01" then
+		return flicker(model)
+	end
+	local colors: { [BasePart]: Color3 } = {}
+	local anchor: BasePart? = nil
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and part.Transparency < 1 then
+			colors[part] = part.Color
+			anchor = anchor or part
+		end
+	end
+	if not anchor then
+		return nil
+	end
+	local silence = captioned(anchor, "LightBuzz", "buzzing")
+	local length = 0
+	for _, seconds in FLICKER do
+		length += seconds
+	end
+	local function set(on: boolean)
+		for part, color in colors do
+			part.Color = if on then color else color:Lerp(Color3.new(), 0.8)
+		end
+	end
+	return {
+		step = function(elapsed)
+			local t = elapsed % length
+			for index, seconds in FLICKER do
+				t -= seconds
+				if t < 0 then
+					set(index % 2 == 1)
+					return
+				end
+			end
+		end,
+		stop = function()
+			silence()
+			set(true)
+		end,
+	}
+end
+
+local DRIFT_STUDS, DRIFT_SECONDS = 0.7, 6
+
+local function drift(model: Model): Effect?
+	local parts: { [BasePart]: CFrame } = {}
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			parts[part] = part.CFrame
+		end
+	end
+	local sideways = model:GetPivot().RightVector * DRIFT_STUDS
+	return {
+		step = function(elapsed)
+			local shift = sideways * math.sin(elapsed / DRIFT_SECONDS * 2 * math.pi)
+			for part, original in parts do
+				part.CFrame = original + shift
+			end
+		end,
+		stop = function()
+			for part, original in parts do
+				part.CFrame = original
+			end
+		end,
+	}
+end
+
 local FORWARD, BACKWARD = 1, -1
 
 -- Hands are placed from the model's live pivot and scale, so a clock that was moved, turned or
@@ -266,6 +335,8 @@ end
 local EFFECTS: { [string]: (Model) -> Effect? } = {
 	Spin = spin,
 	Flicker = flicker,
+	FlickerAny = flickerAny,
+	Drift = drift,
 	Clock = clock(FORWARD),
 	ClockReverse = clock(BACKWARD),
 	EyesFollow = eyesFollow,

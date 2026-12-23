@@ -26,6 +26,7 @@ function ProfileData.new(): Types.Profile
 		pass = { season = Rewards.Season.number, premium = false, xp = 0, claimed = {} },
 		starterPackBought = false,
 		starterPackOffered = false,
+		ads = { day = 0, count = 0 },
 		milestones = {},
 		receipts = {},
 		pendingGifts = {},

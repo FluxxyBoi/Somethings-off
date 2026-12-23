@@ -4,6 +4,7 @@
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local CuratorMenu = require(ReplicatedStorage:WaitForChild("CuratorMenu"))
@@ -15,6 +16,7 @@ local Sightline = require(script.Parent.Parent:WaitForChild("Sightline"))
 local CuratorService = {}
 
 local AnomalyService: any
+local MonetizationService: any
 local Telemetry: any
 
 type Turn = { player: Player, made: number, canBluff: boolean, done: boolean, onChange: () -> () }
@@ -122,6 +124,51 @@ function CuratorService.canSwap(a: Model, b: Model): boolean
 	return fair
 end
 
+-- Where a second copy of an exhibit can stand: beside it, touching nothing, and on something, unless
+-- it hangs on a wall. nil if there is no such place.
+function CuratorService.copyOffset(model: Model): CFrame?
+	local box, size = model:GetBoundingBox()
+	local pivot = model:GetPivot()
+	local onWall = model:GetAttribute("Mount") == "Wall"
+	local room = OverlapParams.new()
+	room.FilterType = Enum.RaycastFilterType.Exclude
+	room.FilterDescendantsInstances = { model }
+	local below = RaycastParams.new()
+	below.FilterType = Enum.RaycastFilterType.Exclude
+	below.FilterDescendantsInstances = { model }
+	-- Turned so that it lines up with the box, whichever way the pivot faces.
+	for _, direction in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
+		if onWall and direction.X == 0 then
+			continue
+		end
+		local width = if direction.X ~= 0 then size.X else size.Z
+		local shift = pivot:VectorToWorldSpace(direction * (width + 0.3))
+		local at = box + shift
+		if #Workspace:GetPartBoundsInBox(at + Vector3.new(0, 0.1, 0), size - Vector3.new(0.1, 0.2, 0.1), room) > 0 then
+			continue
+		end
+		local supported = true
+		if not onWall then
+			for _, corner in { Vector3.new(-1, 0, -1), Vector3.new(1, 0, -1), Vector3.new(-1, 0, 1), Vector3.new(1, 0, 1) } do
+				local foot = at * (corner * size * 0.35 - Vector3.new(0, size.Y / 2 - 0.2, 0))
+				supported = supported and Workspace:Raycast(foot, Vector3.new(0, -0.4, 0), below) ~= nil
+			end
+		end
+		if supported then
+			local copy = model:Clone()
+			copy:PivotTo(pivot + shift)
+			local clear = clearsPath(copy)
+			copy:Destroy()
+			if clear then
+				return pivot:ToObjectSpace(pivot + shift)
+			end
+		end
+	end
+	return nil
+end
+
+local copyOffsets: { [string]: CFrame } = {} -- by exhibit id, worked out once with the gallery in order
+
 -- Menu ids that are allowed on this exhibit, visible from the path, and look different.
 function CuratorService.optionsFor(model: Model): { string }
 	local allowed = string.split(model:GetAttribute(Config.Attribute.AllowedTransforms) :: string or "", ",")
@@ -131,15 +178,19 @@ function CuratorService.optionsFor(model: Model): { string }
 	end
 	local copy = model:Clone()
 	local before = CuratorService.look(copy)
+	local offset = CuratorService.copyOffset(model)
 	for _, item in CuratorMenu.items do
+		if (item.part and not model:FindFirstChild(item.part)) or (item.transform == "Duplicate" and not offset) then
+			continue
+		end
 		if item.transform == "Swap" then
 			if (model:GetAttribute(Config.Attribute.SwapWith) or "") ~= "" then
 				table.insert(options, item.id)
 			end
 		elseif item.color and CuratorService.paintChange(copy, item.color) < Config.Curator.minPaintChange then
 			continue
-		elseif table.find(allowed, item.transform) then
-			local row = CuratorMenu.transformFor(item, copy)
+		elseif table.find(allowed, item.needs or item.transform) then
+			local row = CuratorMenu.transformFor(item, copy, nil, offset)
 			local transform = Transforms.get(row.type)
 			transform.apply(copy, row.params, { find = AnomalyService.find } :: any)
 			if CuratorService.look(copy) ~= before then
@@ -157,14 +208,22 @@ local function listOf(model: Instance, attribute: string): { string }
 	return if type(text) == "string" and text ~= "" then string.split(text, ",") else {}
 end
 
-local function options(model: Instance): { string }
-	return listOf(model, Config.Attribute.CuratorOptions)
+-- What this player may do to an exhibit: the fair options, minus those of passes they do not have.
+local function options(player: Player, model: Instance): { string }
+	local list = {}
+	for _, id in listOf(model, Config.Attribute.CuratorOptions) do
+		local item = CuratorMenu.get(id)
+		if item and (not item.pass or MonetizationService.hasPass(player, item.pass)) then
+			table.insert(list, id)
+		end
+	end
+	return list
 end
 
 local function change(current: Turn, itemId: string, model: Model, with: string?): boolean
 	local item = CuratorMenu.get(itemId)
 	local exhibitId = model:GetAttribute(Config.Attribute.ExhibitId) :: string
-	if not item or current.made >= Config.Curator.maxChanges or not table.find(options(model), itemId) then
+	if not item or current.made >= Config.Curator.maxChanges or not table.find(options(current.player, model), itemId) then
 		return false
 	end
 	if (item.transform == "Swap") ~= (with ~= nil) then
@@ -176,7 +235,7 @@ local function change(current: Turn, itemId: string, model: Model, with: string?
 	local applied = AnomalyService.apply({
 		id = `curator_{itemId}`,
 		exhibit = exhibitId,
-		transform = CuratorMenu.transformFor(item, model, with),
+		transform = CuratorMenu.transformFor(item, model, with, copyOffsets[exhibitId]),
 		logName = item.title,
 		reveal = item.detail,
 	})
@@ -217,14 +276,14 @@ function CuratorService.finish(): boolean
 	if not canFinish(current) then
 		local candidates = {}
 		for _, model in CollectionService:GetTagged(Config.Tag.Exhibit) do
-			if model:IsDescendantOf(workspace) and #options(model) > 0 then
+			if model:IsDescendantOf(workspace) and #options(current.player, model) > 0 then
 				table.insert(candidates, model)
 			end
 		end
 		local random = Random.new()
 		random:Shuffle(candidates)
 		for _, model in candidates do
-			local list = options(model)
+			local list = options(current.player, model)
 			local itemId = list[random:NextInteger(1, #list)]
 			local partners = listOf(model, Config.Attribute.SwapWith)
 			local with = if itemId == "Swap" then partners[random:NextInteger(1, #partners)] else nil
@@ -239,6 +298,7 @@ end
 
 function CuratorService.Init(modules: { [string]: any })
 	AnomalyService = modules.AnomalyService
+	MonetizationService = modules.MonetizationService
 	Telemetry = modules.Telemetry
 end
 
@@ -251,6 +311,7 @@ function CuratorService.Start()
 				table.insert(partners, other:GetAttribute(Config.Attribute.ExhibitId) :: string)
 			end
 		end
+		copyOffsets[model:GetAttribute(Config.Attribute.ExhibitId) :: string] = CuratorService.copyOffset(model :: Model) :: CFrame
 		model:SetAttribute(Config.Attribute.SwapWith, table.concat(partners, ","))
 		model:SetAttribute(Config.Attribute.CuratorOptions, table.concat(CuratorService.optionsFor(model :: Model), ","))
 	end

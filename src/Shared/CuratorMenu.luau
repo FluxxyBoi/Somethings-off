@@ -1,8 +1,19 @@
 --!strict
--- What a Curator can do in Swap Shift: the six base transforms. `transform` must be in the
--- exhibit's AllowedTransforms. Swap needs a second exhibit; items with a `color` form the palette.
+-- What a Curator can do in Swap Shift: the six base transforms, and those that come with a game
+-- `pass`. `transform`, or `needs` if set, must be in the exhibit's AllowedTransforms. Swap needs a
+-- second exhibit; items with a `color` form the palette.
 
-export type Item = { id: string, transform: string, label: string, title: string, detail: string, color: Color3? }
+export type Item = {
+	id: string,
+	transform: string,
+	label: string,
+	title: string,
+	detail: string,
+	color: Color3?,
+	needs: string?,
+	pass: string?,
+	part: string?, -- the exhibit must have a part with this name
+}
 
 local CuratorMenu = {}
 
@@ -16,6 +27,12 @@ CuratorMenu.items = {
 	{ id = "Hide", transform = "Hide", label = "Hide", title = "Vanished", detail = "This was hidden." },
 	{ id = "Swap", transform = "Swap", label = "Swap", title = "Trading Places", detail = "These two swapped places." },
 	{ id = "Face", transform = "FacePlayer", label = "Stare", title = "Rude to Stare", detail = "This kept turning to face you." },
+	{ id = "Flicker", transform = "Behaviour", needs = "Hide", pass = "CuratorToolkit", label = "Flicker", title = "Bad Wiring", detail = "The light on this kept failing." },
+	{ id = "Gaze", transform = "Behaviour", needs = "Swap", part = "Pupil", pass = "CuratorToolkit", label = "Gaze", title = "Private Eyes", detail = "Its eyes followed you." },
+	{ id = "Double", transform = "Duplicate", needs = "Swap", pass = "CuratorToolkit", label = "Double", title = "Seeing Double", detail = "There were two of these." },
+	{ id = "Repaint", transform = "Repaint", needs = "Swap", part = "Canvas", pass = "CuratorToolkit", label = "Forgery", title = "Clever Forgery", detail = "This frame held a different picture." },
+	{ id = "Tilt", transform = "Rotate", needs = "Rotate", pass = "CuratorToolkit", label = "Tilt", title = "Slightly Crooked", detail = "This was left crooked." },
+	{ id = "Drift", transform = "Behaviour", needs = "Swap", pass = "CuratorToolkit", label = "Drift", title = "Restless", detail = "This slid slowly back and forth." },
 } :: { Item }
 
 -- Named, so nobody has to tell them apart by colour alone.
@@ -35,7 +52,7 @@ for _, paint in {
 	})
 end
 
-local AMOUNT = { Turn90 = 90, Turn180 = 180, Grow25 = 1.25, Grow50 = 1.5, Shrink25 = 0.75, Shrink50 = 0.5 }
+local AMOUNT = { Turn90 = 90, Turn180 = 180, Tilt = 14, Grow25 = 1.25, Grow50 = 1.5, Shrink25 = 0.75, Shrink50 = 0.5 }
 
 function CuratorMenu.get(id: string): Item?
 	for _, item in CuratorMenu.items do
@@ -46,11 +63,20 @@ function CuratorMenu.get(id: string): Item?
 	return nil
 end
 
--- The transform row for one exhibit, in the same shape as an anomaly's. `with` is Swap's partner.
-function CuratorMenu.transformFor(item: Item, model: Instance, with: string?): { type: string, params: { [string]: any } }
+local BEHAVIOUR = { Flicker = "FlickerAny", Gaze = "EyesFollow", Drift = "Drift" }
+
+-- The painting whose picture a forged one shows: five along, which always looks different.
+local function forgeryOf(model: Instance): string
+	local number = tonumber(string.match(model:GetAttribute("ExhibitId") :: string, "%d+$")) or 1
+	return string.format("PH_Portrait_%02d", (number + 4) % 12 + 1)
+end
+
+-- The transform row for one exhibit, in the same shape as an anomaly's. `with` is Swap's partner;
+-- `offset` is where Duplicate puts the copy.
+function CuratorMenu.transformFor(item: Item, model: Instance, with: string?, offset: CFrame?): { type: string, params: { [string]: any } }
 	local params: { [string]: any } = {}
 	if item.transform == "Rotate" then
-		params.axis = if model:GetAttribute("Mount") == "Wall" then "Z" else "Y"
+		params.axis = if model:GetAttribute("Mount") == "Wall" or item.id == "Tilt" then "Z" else "Y"
 		params.degrees = AMOUNT[item.id]
 	elseif item.transform == "Scale" then
 		params.factor = AMOUNT[item.id]
@@ -58,6 +84,12 @@ function CuratorMenu.transformFor(item: Item, model: Instance, with: string?): {
 		params.color = item.color
 	elseif item.transform == "Swap" then
 		params.with = with
+	elseif item.transform == "Behaviour" then
+		params.behaviour = BEHAVIOUR[item.id]
+	elseif item.transform == "Repaint" then
+		params.from = forgeryOf(model)
+	elseif item.transform == "Duplicate" then
+		params.offset = offset
 	elseif item.transform == "FacePlayer" then
 		return { type = "Behaviour", params = { behaviour = "FacePlayer" } }
 	end

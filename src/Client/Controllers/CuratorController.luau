@@ -28,8 +28,19 @@ local function listOf(model: Model, attribute: string): { string }
 	return if type(text) == "string" and text ~= "" then string.split(text, ",") else {}
 end
 
+local function hasPassFor(item: CuratorMenu.Item): boolean
+	return item.pass == nil or Players.LocalPlayer:GetAttribute("Pass_" .. item.pass) == true
+end
+
 local function options(model: Model): { string }
-	return listOf(model, Config.Attribute.CuratorOptions)
+	local list = {}
+	for _, id in listOf(model, Config.Attribute.CuratorOptions) do
+		local item = CuratorMenu.get(id)
+		if item and hasPassFor(item) then
+			table.insert(list, id)
+		end
+	end
+	return list
 end
 
 local function setUsable(button: any, usable: boolean)
@@ -57,7 +68,9 @@ local function refresh()
 	local canPaint = false
 	for _, item in CuratorMenu.items do
 		local usable = status.left > 0 and table.find(list, item.id) ~= nil
-		setUsable(if item.color then panel.Colours[item.id] else panel.Changes[item.id], usable)
+		local button = if item.color then panel.Colours[item.id] else panel.Changes[item.id]
+		setUsable(button, usable)
+		button.Visible = hasPassFor(item)
 		canPaint = canPaint or (usable and item.color ~= nil)
 	end
 	setUsable(panel.Changes.Paint, canPaint)

@@ -11,6 +11,8 @@ end
 local Services = game:GetService("ServerScriptService"):WaitForChild("Services")
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"))
 local Telemetry = require(Services:WaitForChild("Telemetry"))
+local Catalog = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalog"))
+local MemoryData = require(game:GetService("ServerScriptService"):WaitForChild("MemoryData"))
 
 local agent = Instance.new("BindableFunction")
 agent.Name = "TestAgent"
@@ -23,6 +25,14 @@ agent.OnInvoke = function(command, section, key, value, ...)
 		return Telemetry.recent, Telemetry.STEPS
 	elseif command == "call" then -- section is a service name, key one of its functions
 		return require(Services:WaitForChild(section))[key](value, ...)
+	elseif command == "failNext" then -- the next `key` requests to the store named `section` fail
+		MemoryData.get(section).failNext = key
+		return nil
+	elseif command == "stored" then
+		return MemoryData.get(section):GetAsync(key)
+	elseif command == "productId" then
+		local _, entry = Catalog.lookup(section)
+		return entry.id
 	end
 	error("unknown command")
 end

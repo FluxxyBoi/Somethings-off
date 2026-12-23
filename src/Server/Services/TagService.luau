@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local Catalog = require(ReplicatedStorage:WaitForChild("Catalog"))
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local Net = require(ReplicatedStorage:WaitForChild("Net"))
 local Activity = require(script.Parent.Parent:WaitForChild("Activity"))
@@ -19,6 +20,7 @@ export type Tag = { player: Player, exhibitId: string }
 
 local AnomalyService: any
 local ProgressService: any
+local ShopService: any
 local Telemetry: any
 
 local tags: { Tag } = {} -- in placing order
@@ -48,6 +50,7 @@ local function broadcast()
 			userId = tag.player.UserId,
 			name = tag.player.DisplayName,
 			slot = tag.player:GetAttribute(Config.Attribute.Slot),
+			style = ShopService.worn(tag.player, "tag"),
 		})
 	end
 	Net.get("TagsUpdate"):FireAllClients(payload)
@@ -144,12 +147,14 @@ local emoteCount = 0
 
 local function onEmote(player: Player, emoteId: string)
 	Activity.touch(player)
-	for _, emote in Config.Emotes do -- everyone owns the base four
-		if emote.id == emoteId then
-			emoteCount += 1 -- so repeating an emote still changes the attribute
-			player:SetAttribute(Config.Attribute.Emote, `{emoteId}:{emoteCount}`)
-			return
-		end
+	local item = Catalog.Cosmetics[emoteId]
+	local allowed = item ~= nil and item.slot == "emote" and ShopService.owns(player, emoteId)
+	for _, emote in Config.Emotes do -- everyone has the base four
+		allowed = allowed or emote.id == emoteId
+	end
+	if allowed then
+		emoteCount += 1 -- so repeating an emote still changes the attribute
+		player:SetAttribute(Config.Attribute.Emote, `{emoteId}:{emoteCount}`)
 	end
 end
 
@@ -172,6 +177,7 @@ end
 function TagService.Init(modules: { [string]: any })
 	AnomalyService = modules.AnomalyService
 	ProgressService = modules.ProgressService
+	ShopService = modules.ShopService
 	Telemetry = modules.Telemetry
 end
 

@@ -28,6 +28,7 @@ local ProfileService: any
 local ProgressService: any
 local ScoreService: any
 local ShiftDirector: any
+local ShopService: any
 local TagService: any
 local Telemetry: any
 local VoteService: any
@@ -348,6 +349,8 @@ local function reveal(verdict: string, votes: { any }, scores: { [Player]: any }
 			exact = if score then score.exact else 0,
 			loneWolf = score ~= nil and score.loneWolf,
 			isCurator = player == curator,
+			effect = if curator then ShopService.worn(curator, "reveal") else nil,
+			effectBy = if curator then curator.UserId else nil,
 		})
 		if VoteService.voteOf(player) then
 			Telemetry.step(player, "First Reveal")
@@ -699,6 +702,7 @@ local function sendResults()
 			notices = gains.notices,
 			rank = if profile then profile.rank else nil,
 			rankXp = if profile then profile.xp else nil,
+			offer = ShopService.offer(player),
 		})
 	end
 end
@@ -787,6 +791,7 @@ function MatchController.Init(modules: { [string]: any })
 	ProgressService = modules.ProgressService
 	ScoreService = modules.ScoreService
 	ShiftDirector = modules.ShiftDirector
+	ShopService = modules.ShopService
 	TagService = modules.TagService
 	Telemetry = modules.Telemetry
 	VoteService = modules.VoteService

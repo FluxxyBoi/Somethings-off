@@ -48,8 +48,8 @@ function ProgressService.badge(player: Player, key: string)
 	end
 end
 
--- Runs `change` on the profile, then logs Tickets, gives badges and tells the player. Notices wait
--- for the results screen during a match, unless `now` is set.
+-- Runs `change` on the profile, then logs Tickets, gives badges and tells the player. During a match
+-- it counts towards the results screen, unless `now` is set, as for purchases.
 function ProgressService.apply(player: Player, kind: string, change: (Types.Profile, Grants.Log) -> (), now: boolean?)
 	ProfileService.update(player, function(profile)
 		local log = Grants.newLog()
@@ -62,7 +62,7 @@ function ProgressService.apply(player: Player, kind: string, change: (Types.Prof
 		for _, key in log.badges do
 			ProgressService.badge(player, key)
 		end
-		local mine = gains[player]
+		local mine = if now then nil else gains[player]
 		if mine then
 			mine.xp += log.xp
 			for _, entry in log.tickets do
@@ -70,7 +70,7 @@ function ProgressService.apply(player: Player, kind: string, change: (Types.Prof
 			end
 		end
 		for _, text in log.notices do
-			if mine and not now then
+			if mine then
 				table.insert(mine.notices, text)
 			else
 				Net.get("Notice"):FireClient(player, text)

@@ -39,7 +39,8 @@ return function(t)
 		for _, model in exhibits do
 			local allowed = string.split(model:GetAttribute("AllowedTransforms"), ",")
 			for _, id in optionsOf(model) do
-				expect.truthy(table.find(allowed, CuratorMenu.get(id).transform))
+				local item = CuratorMenu.get(id)
+				expect.truthy(table.find(allowed, item.needs or item.transform))
 			end
 			count += if #optionsOf(model) > 0 then 1 else 0
 		end
@@ -63,11 +64,29 @@ return function(t)
 		expect.truthy(CuratorService.look(round) ~= before)
 	end)
 
+	t.test("each Toolkit transform is offered on a real exhibit", function()
+		local count = {}
+		for _, model in exhibits do
+			for _, id in optionsOf(model) do
+				if CuratorMenu.get(id).pass == "CuratorToolkit" then
+					count[id] = (count[id] or 0) + 1
+				end
+			end
+		end
+		for _, id in { "Flicker", "Gaze", "Double", "Repaint", "Tilt", "Drift" } do
+			if (count[id] or 0) < 6 then
+				error(`{id} is offered on only {count[id] or 0} exhibits`)
+			end
+		end
+	end)
+
 	t.test("all six base transforms are offered somewhere, and swaps work both ways", function()
 		local offered = {}
 		for _, model in exhibits do
 			for _, id in optionsOf(model) do
-				offered[CuratorMenu.get(id).transform] = true
+				if not CuratorMenu.get(id).pass then
+					offered[CuratorMenu.get(id).transform] = true
+				end
 			end
 			for _, id in string.split(model:GetAttribute("SwapWith") or "", ",") do
 				if id ~= "" then
@@ -96,8 +115,8 @@ return function(t)
 				end
 				local copy = model:Clone()
 				CollectionService:RemoveTag(copy, "Exhibit")
-				local row = CuratorMenu.transformFor(CuratorMenu.get(id), copy)
-				Transforms.get(row.type).apply(copy, row.params, {})
+				local row = CuratorMenu.transformFor(CuratorMenu.get(id), copy, nil, CuratorService.copyOffset(model))
+				Transforms.get(row.type).apply(copy, row.params, { find = AnomalyService.find })
 				local box, size = copy:GetBoundingBox()
 				Transforms.get(row.type).revert(copy)
 				copy:Destroy()

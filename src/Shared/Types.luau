@@ -67,6 +67,7 @@ export type Profile = {
 	pass: { season: number, premium: boolean, xp: number, claimed: { [string]: boolean } },
 	starterPackBought: boolean,
 	starterPackOffered: boolean,
+	ads: { day: number, count: number }, -- rewarded ads watched that day
 	milestones: { [string]: boolean }, -- logbook and streak rewards already given
 	receipts: { [string]: number }, -- purchaseId -> when; the last 100
 	pendingGifts: { [string]: number }, -- product id -> who the next purchase of it is for

@@ -53,6 +53,11 @@ function MultiTest.call(service, name, ...)
 	return game.ServerStorage:WaitForChild("TestAgent"):Invoke("call", service, name, ...)
 end
 
+-- See TestAgent for the commands: "failNext", "stored", "productId".
+function MultiTest.agent(...)
+	return game.ServerStorage:WaitForChild("TestAgent"):Invoke(...)
+end
+
 -- One line per player with their funnel steps, and one per custom event.
 function MultiTest.telemetry()
 	local recent, steps = game.ServerStorage:WaitForChild("TestAgent"):Invoke("telemetry")

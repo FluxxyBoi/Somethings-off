@@ -131,7 +131,9 @@ local function write(player: Player, session: Session, release: boolean): boolea
 				warn(`[ProfileService] another server holds the profile of {player.UserId}; not saving here`)
 				return false
 			end
-			task.wait(RETRY_SECONDS[attempt])
+			if attempt < #RETRY_SECONDS then
+				task.wait(RETRY_SECONDS[attempt])
+			end
 		end
 		return false
 	end)

@@ -49,6 +49,10 @@ Catalog.Bundles = {
 	GoldenSet = { id = 0, name = "Golden Set", price = 499, onSale = true, items = { "U_Gilded", "H_Crown", "T_Gold", "R_Fireworks" } },
 } :: { [string]: Entry & { items: { string } } }
 
+-- The reward for watching an opt-in ad. Roblox wants it to be a product that is also on sale, and
+-- the game never sells Tickets, so it is one scare credit. Off until the developer switches it on.
+Catalog.RewardedAd = { enabled = false, product = "ScareAGuard" }
+
 -- Launch badges. The developer creates them in Creator Hub and supplies the ids.
 Catalog.Badges = {
 	FirstShift = { id = 0, name = "First Shift Survived" },
@@ -234,6 +238,45 @@ function Catalog.findProduct(productId: number): (string?, string?)
 		end
 	end
 	return nil, nil
+end
+
+-- Finds anything that is sold for Robux by its key: its kind, and its id, name and price.
+function Catalog.lookup(key: string): (string?, Entry?)
+	if Catalog.Passes[key] then
+		return "pass", Catalog.Passes[key]
+	elseif Catalog.Products[key] then
+		return "product", Catalog.Products[key]
+	elseif Catalog.Bundles[key] then
+		return "bundle", Catalog.Bundles[key]
+	end
+	local item = Catalog.Cosmetics[key]
+	if item and item.robux then
+		return "cosmetic", { id = item.productId or 0, name = item.name, price = item.robux, onSale = true }
+	end
+	return nil, nil
+end
+
+-- Studio only: gives every placeholder a made-up id, so purchases can be tried without products.
+function Catalog.fillTestIds(): { [number]: boolean }
+	local used, nextId = {}, 0
+	local function newId(): number
+		nextId += 1
+		used[nextId] = true
+		return nextId
+	end
+	for _, group in { Catalog.Passes, Catalog.Products, Catalog.Bundles } :: { any } do
+		for _, entry in group do
+			if entry.id == 0 then
+				entry.id = newId()
+			end
+		end
+	end
+	for _, item in Catalog.Cosmetics do
+		if item.productId == 0 then
+			item.productId = newId()
+		end
+	end
+	return used
 end
 
 -- True when the entry can really be offered to a player.
