@@ -1,0 +1,91 @@
+--!strict
+-- Every tunable number in the game, with safe defaults (GDD: Core gameplay, Live config).
+-- Config.Live keys can be overridden without a release through ConfigService. Read those on the
+-- server with LiveConfig.get(key), never directly, so an override is not missed.
+
+local Config = {}
+
+Config.Live = {
+	normalLoopChance = 0.35,
+	voteTimerSeconds = 20,
+	walkHintDelay = 15,
+	rewardedVideoDailyCap = 3,
+	-- { [anomalyId] = { enabled: boolean?, difficulty: number? } }
+	anomalyOverrides = {} :: { [string]: { enabled: boolean?, difficulty: number? } },
+	-- Item ids pinned to the Featured row; empty means use the daily rotation.
+	featuredRotation = {} :: { string },
+}
+
+-- Inclusive limits for live numbers. A published value outside them is ignored.
+Config.LiveRanges = {
+	normalLoopChance = { min = 0, max = 0.9 },
+	voteTimerSeconds = { min = 5, max = 60 },
+	walkHintDelay = { min = 0, max = 60 },
+	rewardedVideoDailyCap = { min = 0, max = 10 },
+} :: { [string]: { min: number, max: number } }
+
+Config.Server = {
+	maxPlayers = 6,
+}
+
+Config.Shift = {
+	hoursToWin = 6,
+	maxStrikes = 3,
+	maxNormalStreak = 2, -- "never three normal loops in a row"
+	maxAnomalyStreak = 3, -- "never more than three anomaly loops in a row"
+	revealSeconds = 5,
+	modeVoteSeconds = 10,
+	-- Allowed difficulty by number of correct loops so far (index 1 = zero correct).
+	difficultyBands = {
+		{ min = 1, max = 1 },
+		{ min = 1, max = 2 },
+		{ min = 1, max = 3 },
+		{ min = 2, max = 3 },
+		{ min = 2, max = 4 },
+		{ min = 3, max = 5 },
+	},
+}
+
+Config.Selection = {
+	unseenWeight = 3, -- no current lobby member has it in their logbook
+	recentWeight = 0.3, -- used on this server recently
+	recentSeconds = 30 * 60,
+}
+
+Config.Tags = {
+	maxPerLoop = 2,
+	maxDistance = 14,
+}
+
+Config.Ping = {
+	seconds = 4,
+	maxDistance = 60,
+}
+
+Config.Afk = {
+	idleSeconds = 90,
+	idleLoopsToBreakRoom = 3,
+}
+
+Config.Curator = {
+	curateSeconds = 40,
+	minChanges = 1,
+	maxChanges = 2,
+	bluffsPerMatch = 1,
+}
+
+-- CollectionService tags and attribute names shared by the place and the code.
+Config.Tag = {
+	Exhibit = "Exhibit",
+	DoorZone = "DoorZone",
+	PathNode = "PathNode",
+}
+
+Config.Attribute = {
+	ExhibitId = "ExhibitId",
+	Room = "Room",
+	SizeClass = "SizeClass",
+	AllowedTransforms = "AllowedTransforms",
+}
+
+return Config

@@ -90,6 +90,19 @@ You ARE authorized to:
 - Create local backups and Git commits.
 - Repeat testing and fixing without asking for permission.
 
+## Usage Limit & Interruption Recovery
+
+- Work in clearly defined milestones.
+- Save progress frequently.
+- Commit completed milestones to Git.
+- Maintain a DEVELOPMENT_PROGRESS.md file.
+- Update it after every major milestone.
+- Record unfinished tasks, known bugs and next steps.
+- Never assume a previous operation completed without verifying it.
+- When resuming after an interruption, inspect the progress file,
+  Git status and current project state before continuing.
+
+  
 ## FINAL RULE
 
 Development autonomy does not imply financial, account, publishing, or destructive-operation authority.

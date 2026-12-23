@@ -8,6 +8,11 @@
     "ServerScriptService": {
       "$path": "src/Server"
     },
+    "ServerStorage": {
+      "UnitTest": {
+        "$path": "tests"
+      }
+    },
     "StarterPlayer": {
       "StarterPlayerScripts": {
         "$path": "src/Client"
