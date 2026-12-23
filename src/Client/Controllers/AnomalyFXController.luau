@@ -12,7 +12,35 @@ local Config = require(ReplicatedStorage:WaitForChild("Config"))
 
 local AnomalyFXController = {}
 
+local AudioController: any
+
 type Effect = { step: (elapsed: number) -> (), stop: () -> () }
+
+-- A sound from an exhibit, with a small note over it so that players who can't hear it have the
+-- same chance. The note is hidden by walls and fades out with the sound.
+local function captioned(part: BasePart, sound: string, caption: string, every: number?): () -> ()
+	local silence = AudioController.attach(part, sound, every)
+	local note = Instance.new("BillboardGui")
+	note.Name = "SoundNote"
+	note.Size = UDim2.fromOffset(130, 24)
+	note.StudsOffsetWorldSpace = Vector3.new(0, part.Size.Y / 2 + 0.8, 0)
+	note.MaxDistance = 24
+	note.LightInfluence = 0
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamMedium
+	label.TextSize = 15
+	label.TextColor3 = Color3.fromRGB(245, 238, 222)
+	label.TextStrokeTransparency = 0.4
+	label.Text = "♪ " .. caption
+	label.Parent = note
+	note.Parent = part
+	return function()
+		silence()
+		note:Destroy()
+	end
+end
 
 local SPIN_RADIANS_PER_SECOND = 0.6
 -- Seconds on, off, on, off... Under three flashes a second, for photosensitive players.
@@ -61,6 +89,7 @@ local function flicker(model: Model): Effect?
 		return nil
 	end
 	local color = panel.Color
+	local silence = captioned(panel, "LightBuzz", "buzzing")
 	local length = 0
 	for _, seconds in FLICKER do
 		length += seconds
@@ -81,6 +110,7 @@ local function flicker(model: Model): Effect?
 			end
 		end,
 		stop = function()
+			silence()
 			set(true)
 		end,
 	}
@@ -101,6 +131,8 @@ local function clock(direction: number): (Model) -> Effect?
 				table.insert(hands, { part = part, offset = offset.Rotation + offset.Position / scale, speed = degreesPerSecond })
 			end
 		end
+		local face = model:FindFirstChild("Face") :: BasePart?
+		local silence = face and AudioController.attach(face, "ClockTick")
 		return {
 			step = function(elapsed)
 				local ticks = math.floor(elapsed) + math.min(elapsed % 1 * 8, 1) -- a quick tick, then rest
@@ -111,6 +143,9 @@ local function clock(direction: number): (Model) -> Effect?
 				end
 			end,
 			stop = function()
+				if silence then
+					silence()
+				end
 				local now, size = model:GetPivot(), model:GetScale()
 				for _, hand in hands do
 					hand.part.CFrame = now * (hand.offset.Rotation + hand.offset.Position * size)
@@ -156,6 +191,7 @@ local function snow(model: Model): Effect?
 	if not dome then
 		return nil
 	end
+	local silence = captioned(dome, "GlobeChime", "chiming", 6)
 	local flakes = {}
 	local random = Random.new(1)
 	for _ = 1, 24 do
@@ -179,6 +215,7 @@ local function snow(model: Model): Effect?
 			end
 		end,
 		stop = function()
+			silence()
 			for _, flake in flakes do
 				flake.part:Destroy()
 			end
@@ -218,6 +255,14 @@ local function facePlayer(model: Model): Effect?
 	}
 end
 
+local function music(model: Model): Effect?
+	local box = model:FindFirstChildWhichIsA("BasePart")
+	if not box then
+		return nil
+	end
+	return { step = function() end, stop = captioned(box, "MusicBox", "music playing") }
+end
+
 local EFFECTS: { [string]: (Model) -> Effect? } = {
 	Spin = spin,
 	Flicker = flicker,
@@ -225,6 +270,7 @@ local EFFECTS: { [string]: (Model) -> Effect? } = {
 	ClockReverse = clock(BACKWARD),
 	EyesFollow = eyesFollow,
 	Snow = snow,
+	Music = music,
 	FacePlayer = facePlayer,
 }
 
@@ -250,6 +296,10 @@ function AnomalyFXController.animate(copy: Model)
 	copy.Destroying:Once(function()
 		running[copy] = nil
 	end)
+end
+
+function AnomalyFXController.Init(modules: { [string]: any })
+	AudioController = modules.AudioController
 end
 
 function AnomalyFXController.Start()

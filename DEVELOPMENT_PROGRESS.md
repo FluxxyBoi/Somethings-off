@@ -8,7 +8,7 @@ Read this first when resuming, then check `git status` and the Studio place. Rul
 | M1 Solo greybox | Built and self-tested, 2026-12-23. **Gate open: first-time human test, deferred with M3** (vote within 75 s, finish a shift) |
 | M2 Multiplayer core | Done, 2026-12-23. Gate passed locally; see "Checked in M2" for what that covers |
 | M3 Validation | **Deferred by the developer (2026-12-23): human testing happens after all milestones.** H1–H5 and the kill rule are unmeasured, not passed |
-| M4 Content and art | In progress: part 1 (gameplay) done 2026-12-23; next art and lighting, then audio, then performance |
+| M4 Content and art | Built 2026-12-23. Gate: every anomaly passes the visibility check; 60 fps holds on the phone simulator, real phone still to check |
 | M5 – M6 | Not started |
 
 ## How to run things
@@ -55,14 +55,25 @@ Read this first when resuming, then check `git status` and the Studio place. Rul
 - Checked: 196 unit tests; 3 real clients (swap, paint, stare, invalid swaps refused); menu by touch on a Galaxy A06 in both orientations. Not checked by touch: choosing the swap partner and applying a colour (the bots send those requests directly).
 - Fixed: taps on the lower left of a phone screen were lost for tagging and curating, because Roblox lays an inactive button there. Fixed: spinning and staring exhibits did not return exactly to their place.
 
-## M4 part 2: art and lighting (in progress)
+## M4 part 2: art and lighting (done)
 
 - `art/build_kit.py` writes 72 original meshes (29,672 triangles) to `art/export/kit.obj`; Blender smooths them and exports `art/export/kit.glb`. The Blender add-on's safe mode is on and stays on, so scripts there import files instead of running them.
-- **Not uploaded: needs the developer's approval.** Once in the place they go in `ServerStorage.Kit`, named `Kit_<Piece>`. `BuildGreybox` then uses them; without them it falls back to plain parts. The mesh branch of the builder is therefore untested.
-- Done with parts: materials, trim, columns, wall lamps, skylight with moonlight, Staff Room and Break Room furniture, `LightingStyle = Realistic`. The template's blur and sun-ray effects are off, because blur hides anomalies. 1 shadow-casting light, 30 lights, 659 parts.
-- Checked: 196 unit tests, all 40 anomalies visible, Galaxy A06 at lowest quality stays bright and readable. Frame rate is not measured yet (part 4).
-- After the upload: rebuild, unit tests, screenshots of every room, then the phone look.
-- Proposed GDD change: paintings built from flat meshes and parts instead of image textures.
+- Uploaded with the developer's approval as model 93394015702641 (group-owned, approved). It sits unpacked in `ServerStorage.Kit` as `Kit_<Piece>`; `BuildGreybox` clones from there and falls back to plain parts if one is missing. The importer turns every mesh half a turn; `mesh()` undoes that.
+- Materials, trim, columns, wall lamps, skylight with moonlight, Staff Room and Break Room furniture, `LightingStyle = Realistic`. The template's blur and sun-ray effects are off, because blur hides anomalies. Statues are plain stone, not veined marble: the veins hid their faces.
+- Proposed GDD change, not answered yet: paintings built from flat meshes and parts instead of image textures.
+
+## M4 part 3: audio (done, not judged by ear)
+
+- `art/build_audio.py` makes 18 original sounds; `src/Shared/Sounds.luau` holds the ids of the uploaded group-owned copies. `AudioController` plays them: hum and pitch per room, score in the Staff Room, Break Room and results, footsteps per floor, reveal, strike, bell, sunrise and fired stings, tag and ping.
+- Sounds from exhibits (clock, music box, snow globe, buzzing light) are 3D and carry a small "♪" caption over the exhibit that walls hide, except the clock, which always ticks. `GS_music_box` is on, so all 40 anomalies can appear.
+- Not built until M5: volume sliders (`AudioController.setLevel` is ready), turning captions off, scare sounds.
+
+## M4 part 4: performance
+
+- Simulated Galaxy A06, four directions in each of 8 rooms, lowest and highest quality: at most 114 draw calls and 92,541 triangles without shadows; median frame 16.7 ms, 95th percentile 17.7 ms. Budget: 400,000 triangles, 3,000 parts (711 at runtime).
+- Highest quality adds up to 333 shadow draw calls from the moonlight; lowest quality has none.
+- Our scripts use about 7.5 MB. Studio's own memory hides the client total, so the 1 GB budget is not confirmed.
+- **The simulator uses this computer's processor. A real phone is still needed to confirm 60 fps.**
 
 ## Decisions already approved (in the GDD)
 
@@ -70,7 +81,7 @@ Walk limit 150 s; Logbook on DPad down; Daily difficulty by loop number; Curator
 
 ## Open questions
 
-1. "Future lighting" can no longer be chosen by scripts; `LightingStyle` replaced it. `Realistic` is in use and looks right on a simulated phone; frame rate still to check.
+1. "Future lighting" can no longer be chosen by scripts; `LightingStyle` replaced it. `Realistic` is in use, looks right and holds 60 fps on a simulated phone.
 2. The remotes table lacks events for: settings changes, choosing a gift recipient, starting a Daily Shift. Proposed: add each in its milestone. (Curator Done reuses `CuratorApply`; the tutorial card counts as closed at the first walk.)
 3. Jumpscare Trap (M5): tell and disarm are approved and in the GDD. The "must have twitched once near the finder" rule is an interpretation, to confirm.
 
@@ -83,6 +94,5 @@ Walk limit 150 s; Logbook on DPad down; Daily difficulty by loop number; Curator
 ## Notes for later milestones
 
 - Pure walking takes the bot 13–20 s per loop; the GDD expects 60–75 s with looking. Measure real pace at the gate.
-- Skill guides still to read in full before first use: profiling (M4). Device and network guides were read as far as their workflow sections.
 - The GDD's "noisy reset" anti-diff measure is not built.
 - ConfigService warns once per unpublished key; publishing configs is the developer's call.

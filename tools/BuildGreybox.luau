@@ -32,7 +32,7 @@ local MARBLE, CREAM = Color3.fromRGB(215, 215, 220), Color3.fromRGB(235, 225, 20
 local DARK = Color3.fromRGB(45, 45, 50)
 local MATERIALS = { { GOLD, Enum.Material.Metal }, { WOOD, Enum.Material.Wood }, { MARBLE, Enum.Material.Marble } }
 local FLOORS = {
-	PortraitHall = Enum.Material.WoodPlanks, GiftShop = Enum.Material.WoodPlanks, SculptureCourt = Enum.Material.Marble,
+	PortraitHall = Enum.Material.WoodPlanks, GiftShop = Enum.Material.WoodPlanks, SculptureCourt = Enum.Material.CeramicTiles,
 	NaturalHistory = Enum.Material.Fabric, Airlock = Enum.Material.Marble, DecisionHall = Enum.Material.Marble,
 }
 
@@ -88,6 +88,7 @@ return function()
 			for _, key in { "Name", "Anchored", "Size", "CFrame", "Color", "Material", "Transparency", "CanCollide", "CanQuery", "CanTouch" } do
 				p[key] = plain[key]
 			end
+			p.CFrame *= CFrame.Angles(0, math.pi, 0) -- the importer turns every mesh half a turn
 			plain = p
 		end
 		plain.Parent = parent
@@ -332,9 +333,9 @@ return function()
 	-- Statues: a shared body, with a different pose piece so each has its own silhouette.
 	local function statue(m, o, i)
 		local tint = MARBLE:Lerp(Color3.fromRGB(150, 160, 175), (i % 3) * 0.25)
-		local marble = { Material = Enum.Material.Marble }
+		local marble = { Material = Enum.Material.SmoothPlastic } -- real marble veins hide the faces
 		mesh(m, "Body", "StatueBody" .. i % 3 + 1, Vector3.new(1.5, 2.6, 0.95), o * CFrame.new(0, 1.3, 0), tint, marble)
-		mesh(m, "Head", "StatueHead", Vector3.one * 1.2, o * CFrame.new(0, 3.2, 0), tint, { Shape = Enum.PartType.Ball, Material = Enum.Material.Marble })
+		mesh(m, "Head", "StatueHead", Vector3.one * 1.2, o * CFrame.new(0, 3.2, 0), tint, { Shape = Enum.PartType.Ball })
 		mesh(m, "Nose", "Nose", Vector3.new(0.22, 0.25, 0.35), o * CFrame.new(0, 3.15, -0.6), tint, marble)
 		for _, side in { -0.25, 0.25 } do
 			part(m, "Eye", Vector3.one * 0.2, o * CFrame.new(side, 3.4, -0.5), DARK, ball)
@@ -354,7 +355,7 @@ return function()
 		local base = Vector3.new(at[1], 0, at[2])
 		local facing = if i == 8 then Vector3.new(-1, 0, 0) elseif at[2] < 15 then Vector3.zAxis else -Vector3.zAxis
 		exhibit("SculptureCourt", "SC_Pedestal_0" .. i, "M", "Recolour", CFrame.lookAt(base, base + facing), function(m, o)
-			mesh(m, "Base", "Pedestal", Vector3.new(3, 2.4, 3), o * CFrame.new(0, 1.2, 0), Color3.fromRGB(160, 165, 175), { Material = Enum.Material.Marble })
+			mesh(m, "Base", "Pedestal", Vector3.new(3, 2.4, 3), o * CFrame.new(0, 1.2, 0), Color3.fromRGB(160, 165, 175))
 			mesh(m, "Plaque", "Plaque", Vector3.new(1.6, 0.7, 0.12), o * CFrame.new(0, 1.3, if has("Pedestal") then -1.3 else -1.55), GOLD)
 		end)
 		if i < 8 then
@@ -376,7 +377,7 @@ return function()
 		mesh(m, "Skull", "SkullBack", Vector3.new(1.4, 1.4, 1.4), o * CFrame.new(5.6, 7.2, 0), BONE)
 		mesh(m, "Skull", "Snout", Vector3.new(1.5, 0.6, 1), o * CFrame.new(6.9, 7.2, 0), BONE)
 		mesh(m, "Jaw", "Jaw", Vector3.new(1.4, 0.25, 0.9), o * CFrame.new(6.8, 6.6, 0) * CFrame.Angles(0, 0, math.rad(-10)), BONE)
-		part(m, "EyeSocket", Vector3.new(0.4, 0.4, 1.45), o * CFrame.new(5.9, 7.5, 0), DARK)
+		part(m, "EyeSocket", Vector3.new(1.22, 0.42, 0.42), o * CFrame.new(5.85, 7.35, 0) * CFrame.Angles(0, math.rad(90), 0), DARK, { Shape = Enum.PartType.Cylinder })
 		mesh(m, "Tail", "Tail", Vector3.new(4, 0.5, 0.5), o * CFrame.new(-5.2, 4.2, 0) * CFrame.Angles(0, 0, math.rad(25)), BONE)
 		for _, x in { -2, 2 } do
 			mesh(m, "Leg", "DinoLeg", Vector3.new(0.7, 4.2, 0.6), o * CFrame.new(x, 2.9, 0.9), BONE)
@@ -587,7 +588,7 @@ return function()
 
 	-- Moonlight through a skylight: the one shadow-casting light in Sculpture Court.
 	local court = map.SculptureCourt.Lights
-	local pane = part(court, "Skylight", Vector3.new(12, 0.3, 8), Vector3.new(100, WALL_HEIGHT - 0.1, 15), Color3.fromRGB(62, 84, 140), { Material = Enum.Material.Neon })
+	local pane = part(court, "Skylight", Vector3.new(12, 0.3, 8), Vector3.new(100, WALL_HEIGHT - 0.1, 15), Color3.fromRGB(44, 54, 78), { Material = Enum.Material.Neon })
 	for _, x in { -6, -2, 2, 6 } do
 		part(court, "Glazing", Vector3.new(0.3, 0.5, 8.3), Vector3.new(100 + x, WALL_HEIGHT - 0.2, 15), DARK)
 	end

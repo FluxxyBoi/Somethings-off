@@ -18,6 +18,7 @@ local AIM_DISTANCE = 40 -- further than tags reach, so aiming from afar can expl
 -- Notes do not show through walls; this keeps them from sinking into what they are stuck to.
 local TOWARD_CAMERA = Vector3.new(0, 0, 2)
 
+local AudioController: any
 local HUDController: any
 local InputController: any
 
@@ -134,6 +135,7 @@ local function onPingPoint(point: Vector2)
 end
 
 local function drawPing(marker: Instance)
+	AudioController.play("Ping")
 	local board = make("BillboardGui", marker, {
 		Size = UDim2.fromOffset(120, 48), LightInfluence = 0, StudsOffset = Vector3.new(0, 1, 0) + TOWARD_CAMERA,
 	})
@@ -197,6 +199,7 @@ local function chooseEmote(index: number)
 end
 
 function TagController.Init(modules: { [string]: any })
+	AudioController = modules.AudioController
 	HUDController = modules.HUDController
 	InputController = modules.InputController
 	hud = (Players.LocalPlayer :: any):WaitForChild("PlayerGui"):WaitForChild("HUD")
@@ -209,6 +212,9 @@ end
 
 function TagController.Start()
 	Net.onClient("TagsUpdate", function(list)
+		if #list > #tags then
+			AudioController.play("Tag")
+		end
 		tags = list
 		drawTags()
 	end)

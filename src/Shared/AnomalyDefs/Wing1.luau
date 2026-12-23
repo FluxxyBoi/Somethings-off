@@ -17,11 +17,6 @@ local function row(id, room, exhibit, category, difficulty, transform, logName, 
 	}
 end
 
-local function disabled(def)
-	def.enabled = false
-	return def
-end
-
 -- A portrait's painted parts; the frame and its backing board stay when the picture is gone.
 local BOARD = { "Frame", "Backing" }
 
@@ -139,9 +134,9 @@ return {
 	row("GS_snow_globe", "GiftShop", "GS_SnowGlobe_01", "Behaviour", 3,
 		{ type = "Behaviour", params = { behaviour = "Snow" } },
 		"Local Weather", "The snow globe was snowing by itself."),
-	disabled(row("GS_music_box", "GiftShop", "GS_MusicBox_01", "Sound", 3, -- until its sound exists
+	row("GS_music_box", "GiftShop", "GS_MusicBox_01", "Sound", 3,
 		{ type = "Sound", params = { behaviour = "Music" } },
-		"Night Music", "The music box was playing.")),
+		"Night Music", "The music box was playing."),
 	row("GS_postcards_turned", "GiftShop", "GS_Postcards_01", "Rotation", 4,
 		{ type = "Rotate", params = { axis = "Y", degrees = 90 } },
 		"Return to Sender", "The postcard rack was turned sideways."),
