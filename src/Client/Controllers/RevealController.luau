@@ -8,9 +8,8 @@ local Net = require(ReplicatedStorage:WaitForChild("Net"))
 
 local RevealController = {}
 
-local RED, GREEN = Color3.fromRGB(255, 120, 110), Color3.fromRGB(120, 220, 150)
-
 local AnomalyFXController: any
+local SettingsController: any
 local gui: any
 
 local function addModel(view: ViewportFrame, source: Model): (Vector3, Vector3, CFrame)
@@ -50,11 +49,11 @@ local function fillViews(folder: Instance)
 	end
 end
 
-local VERDICTS: { [string]: { text: string, color: Color3 } } = {
-	right = { text = "✓ Right call!", color = GREEN },
-	wrong = { text = "× Wrong call. Strike!", color = RED },
-	changed = { text = "Something changed!", color = RED },
-	bluff = { text = "It was a bluff!", color = GREEN },
+local VERDICTS: { [string]: { text: string, good: boolean } } = {
+	right = { text = "✓ Right call!", good = true },
+	wrong = { text = "× Wrong call. Strike!", good = false },
+	changed = { text = "Something changed!", good = false },
+	bluff = { text = "It was a bluff!", good = true },
 }
 
 local function pointsText(data: any): string
@@ -81,7 +80,8 @@ local function show(data: any)
 	clearViews()
 	local verdict = VERDICTS[data.verdict]
 	panel.Verdict.Text = verdict.text
-	panel.Verdict.TextColor3 = verdict.color
+	local color = if verdict.good then SettingsController.goodColor() else SettingsController.badColor()
+	panel.Verdict.TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.4)
 	panel.Views.Visible = #data.changes > 0
 	panel.Title.Text = "Nothing changed"
 	panel.Detail.Text = "The gallery was exactly as you left it."
@@ -118,6 +118,7 @@ end
 
 function RevealController.Init(modules: { [string]: any })
 	AnomalyFXController = modules.AnomalyFXController
+	SettingsController = modules.SettingsController
 	gui = (Players.LocalPlayer :: any):WaitForChild("PlayerGui"):WaitForChild("Reveal")
 end
 

@@ -17,6 +17,7 @@ local GAMEPLAY: { Binding } = {
 	{ action = "Tag", keys = { Enum.KeyCode.MouseLeftButton, Enum.KeyCode.ButtonX } },
 	{ action = "Ping", keys = { Enum.KeyCode.Q, Enum.KeyCode.MouseMiddleButton, Enum.KeyCode.ButtonY } },
 	{ action = "Emote", keys = { Enum.KeyCode.E, Enum.KeyCode.DPadUp } },
+	{ action = "Logbook", keys = { Enum.KeyCode.L, Enum.KeyCode.DPadDown } },
 }
 -- Open menus sit above gameplay and swallow its keys.
 local MENU: { Binding } = {
@@ -25,14 +26,21 @@ local MENU: { Binding } = {
 	{ action = "Choice2", keys = { Enum.KeyCode.Two } },
 	{ action = "Choice3", keys = { Enum.KeyCode.Three } },
 	{ action = "Choice4", keys = { Enum.KeyCode.Four } },
+	{ action = "Choice5", keys = { Enum.KeyCode.Five } },
+	{ action = "Choice6", keys = { Enum.KeyCode.Six } },
+	{ action = "Choice7", keys = { Enum.KeyCode.Seven } },
+	{ action = "Choice8", keys = { Enum.KeyCode.Eight } },
+	{ action = "CloseLogbook", keys = { Enum.KeyCode.L } },
 	{ action = "BlockTag", keys = { Enum.KeyCode.ButtonX } },
 	{ action = "BlockPing", keys = { Enum.KeyCode.Q, Enum.KeyCode.ButtonY } },
 	{ action = "BlockEmote", keys = { Enum.KeyCode.DPadUp } },
+	{ action = "BlockLogbook", keys = { Enum.KeyCode.DPadDown } },
 }
 
 local actions: { [string]: InputAction } = {}
 local contexts: { [string]: InputContext } = {}
 local pointHandlers: { [string]: { (Vector2) -> () } } = { Tag = {}, Ping = {} }
+local openMenus: { [string]: boolean } = {}
 local menuOpen = false
 
 local function build(name: string, priority: number, sink: boolean, bindings: { Binding }, parent: Instance)
@@ -99,12 +107,13 @@ function InputController.onPressed(name: string, handler: () -> ())
 	actions[name].Pressed:Connect(handler)
 end
 
--- While a menu is open its context blocks gameplay actions.
-function InputController.setMenuOpen(open: boolean)
+-- While any menu is open the menu context blocks gameplay actions.
+function InputController.setMenuOpen(menu: string, open: boolean)
+	openMenus[menu] = if open then true else nil
 	-- Next frame, so the key that opened the menu does not also close it.
 	task.defer(function()
-		menuOpen = open
-		contexts.MenuContext.Enabled = open
+		menuOpen = next(openMenus) ~= nil
+		contexts.MenuContext.Enabled = menuOpen
 	end)
 end
 

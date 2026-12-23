@@ -38,6 +38,7 @@ local STEP_SOUNDS: { [Enum.Material]: string } = {
 }
 
 local HUDController: any
+local SettingsController: any
 local output: AudioDeviceOutput
 local folder: Folder
 local levels = { music = 1, sfx = 1 }
@@ -76,11 +77,21 @@ end
 local stings: { [string]: AudioPlayer } = {}
 
 -- Plays a 2D sound from the start.
-function AudioController.play(name: string)
+function AudioController.play(name: string, pitch: number?)
 	local player = stings[name]
+	player.PlaybackSpeed = pitch or 1
 	player.Volume = volumeOf(name, 1)
 	player.TimePosition = 0
 	player:Play()
+end
+
+-- Plays a sound once from where a part is.
+function AudioController.playAt(part: BasePart, name: string)
+	local emitter = makeEmitter(part)
+	local player = makePlayer(name, 1, emitter)
+	wire(player, emitter)
+	player:Play()
+	task.delay(3, emitter.Destroy, emitter)
 end
 
 -- Plays a sound from a part until the returned function is called. A one-shot sound repeats every
@@ -221,13 +232,16 @@ local function onReveal(data: any)
 			AudioController.play("Strike")
 			task.wait(0.8)
 			AudioController.play("Boss")
-			HUDController.caption("Boss: “Again?!”", 2)
+			if SettingsController.get("captions") then
+				HUDController.caption("Boss: “Again?!”", 2)
+			end
 		end
 	end
 end
 
 function AudioController.Init(modules: { [string]: any })
 	HUDController = modules.HUDController
+	SettingsController = modules.SettingsController
 	folder = Instance.new("Folder")
 	folder.Name = "GameAudio"
 	folder.Parent = SoundService
@@ -248,6 +262,10 @@ function AudioController.Start()
 	bed:Play()
 	score:Play()
 	mix()
+	SettingsController.onChange(function()
+		AudioController.setLevel("music", SettingsController.get("music"))
+		AudioController.setLevel("sfx", SettingsController.get("sfx"))
+	end)
 
 	Net.onClient("RevealData", onReveal)
 	Net.onClient("ResultsData", function(data)

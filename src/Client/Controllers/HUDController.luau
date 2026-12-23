@@ -11,13 +11,40 @@ local Net = require(ReplicatedStorage:WaitForChild("Net"))
 local HUDController = {}
 
 local HOURS = { [0] = "12 AM", "1 AM", "2 AM", "3 AM", "4 AM", "5 AM", "6 AM" }
-local LAMP_OFF, LAMP_ON = Color3.fromRGB(75, 72, 80), Color3.fromRGB(200, 45, 45)
+local LAMP_OFF = Color3.fromRGB(75, 72, 80)
 
+local SettingsController: any
 local hud: any
+local toasts: any
+local toastCount = 0
 local captionId = 0
 
 function HUDController.clockText(correctLoops: number): string
 	return HOURS[correctLoops] or HOURS[6]
+end
+
+-- A short message at the side that never blocks anything: purchases, rewards, scares.
+function HUDController.toast(message: string)
+	local label = toasts.List.Template:Clone()
+	label.Name = "Toast"
+	label.Text = message
+	label.Visible = true
+	toastCount += 1
+	label.LayoutOrder = toastCount
+	label.Parent = toasts.List
+	local shown = {}
+	for _, child in toasts.List:GetChildren() do
+		if child.Name == "Toast" then
+			table.insert(shown, child)
+		end
+	end
+	if #shown > 4 then
+		table.sort(shown, function(a, b)
+			return a.LayoutOrder < b.LayoutOrder
+		end)
+		shown[1]:Destroy()
+	end
+	task.delay(4, label.Destroy, label)
 end
 
 -- Shows a caption; without `seconds` it stays until replaced or cleared with nil.
@@ -56,14 +83,18 @@ local function statusText(state: any): string?
 	return nil
 end
 
-function HUDController.Init(_modules: { [string]: any })
-	hud = (Players.LocalPlayer :: any):WaitForChild("PlayerGui"):WaitForChild("HUD")
+function HUDController.Init(modules: { [string]: any })
+	SettingsController = modules.SettingsController
+	local playerGui = (Players.LocalPlayer :: any):WaitForChild("PlayerGui")
+	hud = playerGui:WaitForChild("HUD")
+	toasts = playerGui:WaitForChild("Toasts")
 end
 
 function HUDController.Start()
 	local timerEndsAt: number? = nil
-	local timerLabel = ""
+	local curateTitle: string? = nil
 	local latest: any = nil
+	Net.onClient("Notice", HUDController.toast)
 	local function showStatus()
 		local message = latest and statusText(latest)
 		hud.Status.Text = message or ""
@@ -78,19 +109,25 @@ function HUDController.Start()
 		for i = 1, 3 do
 			local lit = i <= state.strikes
 			local lamp = hud.Top.Strikes["Lamp" .. i]
-			lamp.BackgroundColor3 = if lit then LAMP_ON else LAMP_OFF
+			lamp.BackgroundColor3 = if lit then SettingsController.badColor() else LAMP_OFF
 			lamp.Text = if lit then "×" else "" -- a shape as well as a colour
 		end
-		timerLabel = if state.phase == "Curate" then "Curator" else "Vote now"
+		local playing = state.phase ~= "Results" and state.phase ~= "ModeVote"
+		hud.ShopButton.Visible, hud.LogButton.Visible = playing, playing -- the results screen has its own
+		curateTitle = if state.phase == "Curate" then hud.Top.Clock.Text else nil
 		timerEndsAt = if state.phase == "Vote" or state.phase == "Curate" then state.timerEndsAt else nil
-		hud.Timer.Visible = timerEndsAt ~= nil
+		hud.Timer.Visible = timerEndsAt ~= nil and not curateTitle
 		showStatus()
 	end)
 	Players.LocalPlayer:GetAttributeChangedSignal("Held"):Connect(showStatus)
 	RunService.RenderStepped:Connect(function()
 		if timerEndsAt then
 			local left = math.max(0, math.ceil(timerEndsAt - Workspace:GetServerTimeNow()))
-			hud.Timer.Text = `{timerLabel}: {left}`
+			if curateTitle then -- in the top box, because the Curator's menu covers the usual place
+				hud.Top.Clock.Text = `{curateTitle}: {left}s`
+			else
+				hud.Timer.Text = `Vote now: {left}`
+			end
 		end
 	end)
 end

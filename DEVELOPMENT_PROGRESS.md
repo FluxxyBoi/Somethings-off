@@ -9,7 +9,8 @@ Read this first when resuming, then check `git status` and the Studio place. Rul
 | M2 Multiplayer core | Done, 2026-12-23. Gate passed locally; see "Checked in M2" for what that covers |
 | M3 Validation | **Deferred by the developer (2026-12-23): human testing happens after all milestones.** H1–H5 and the kill rule are unmeasured, not passed |
 | M4 Content and art | Built 2026-12-23. Gate: every anomaly passes the visibility check; 60 fps holds on the phone simulator, real phone still to check |
-| M5 – M6 | Not started |
+| M5 Progression and monetization | Built 2026-12-24. Gate passed in Studio test mode: purchase flows work and receipts are idempotent. Real prompts need real product IDs |
+| M6 | Not started |
 
 ## How to run things
 
@@ -66,7 +67,7 @@ Read this first when resuming, then check `git status` and the Studio place. Rul
 
 - `art/build_audio.py` makes 18 original sounds; `src/Shared/Sounds.luau` holds the ids of the uploaded group-owned copies. `AudioController` plays them: hum and pitch per room, score in the Staff Room, Break Room and results, footsteps per floor, reveal, strike, bell, sunrise and fired stings, tag and ping.
 - Sounds from exhibits (clock, music box, snow globe, buzzing light) are 3D and carry a small "♪" caption over the exhibit that walls hide, except the clock, which always ticks. `GS_music_box` is on, so all 40 anomalies can appear.
-- Not built until M5: volume sliders (`AudioController.setLevel` is ready), turning captions off, scare sounds.
+- M5 added five sounds: creak, puff, scare, spring, pop. All 23 are unheard by a person; moderation of the newest still read "Reviewing" on 2026-12-24.
 
 ## M4 part 4: performance
 
@@ -75,6 +76,16 @@ Read this first when resuming, then check `git status` and the Studio place. Rul
 - Our scripts use about 7.5 MB. Studio's own memory hides the client total, so the 1 GB budget is not confirmed.
 - **The simulator uses this computer's processor. A real phone is still needed to confirm 60 fps.**
 
+## M5: progression and monetization
+
+- Server: `ProfileService` (session lock, saves), `ProgressService`, `DailyService`, `MonetizationService`, `ShopService`, `NightPassService`, `ScareService`. In Studio all stores are in memory (`MemoryData`), so tests never touch real data, and every purchase is simulated through the real receipt code.
+- Screens: `MenuController` owns one window; each controller adds its page. `tools/BuildUI.luau` builds only the frames, pages are filled from data. `Ui`, `Price`, `CosmeticArt`, `ScareArt`, `ClientProfile` in `src/Client` are shared helpers.
+- Scares: the trap twitches every 4–7 s, needs one twitch within a finder's tagging reach plus 0.8 s, fires within 7 studs, and any tag disarms it. Paid scares wait 3 s into the walk and spend the credit only when they play.
+- Break Room: Night Pass and scare boards, mirror, VIP lounge (rope opens on the VIP's own client).
+- Checked: 235 unit tests. Three clients: gifts, credits, paid scare, trap with scares on and off; trap disarm on simulated 3G. Galaxy A06: every page in landscape, shop in portrait, buying and wearing by touch, results, Curator menu with all 17 choices.
+- Not checked: real purchase prompts and prices, Roblox Plus prompt, badges, ads, gamepad in the menu, tablet, real `DataStoreService`, friends board with real friends. The capture tool cannot draw always-on-top billboards, so the BOO! sticker and board prompts were confirmed in the instance tree, not by eye.
+- Test helpers: `MultiTest.call`, `MultiTest.agent`, and the `BotFire` attribute, which makes a bot send any remote.
+
 ## Decisions already approved (in the GDD)
 
 Walk limit 150 s; Logbook on DPad down; Daily difficulty by loop number; Curator capped at 4 fooled points per turn; Early Key on sale only once its wing ships.
@@ -82,10 +93,16 @@ Walk limit 150 s; Logbook on DPad down; Daily difficulty by loop number; Curator
 ## Open questions
 
 1. "Future lighting" can no longer be chosen by scripts; `LightingStyle` replaced it. `Realistic` is in use, looks right and holds 60 fps on a simulated phone.
-2. The remotes table lacks events for: settings changes, choosing a gift recipient, starting a Daily Shift. Proposed: add each in its milestone. (Curator Done reuses `CuratorApply`; the tutorial card counts as closed at the first walk.)
+2. Remotes `SetSetting`, `BuyRequest`, `DailyBoard` and `Notice` were added in M5 and are in the GDD.
 3. Jumpscare Trap (M5): answered 2026-12-23. The trap fires only after it has twitched at least once near that finder, as the GDD says.
 
+4. **Rewarded Video.** The GDD's "double this shift's Tickets" conflicts with Roblox's rules (the reward must be a developer product normally on sale and must not inflate currency) and with our own rule that Tickets are never sold. Proposed: one scare credit per ad. Built that way in `Catalog.RewardedAd`, switched off.
+
 ## Waiting on the developer
+
+- Creator Hub: IDs for passes, products, bundles, Robux cosmetics and badges, entered in `src/Shared/Catalog.luau`. Do not list the gift product for sale outside the game.
+- Right-to-be-forgotten key template `player_<UserId>` for `PlayerData_v1`, `DailyScores_v1` and `Gifts_v1`.
+- Season 1 end date. Listen to all sounds.
 
 - First-time testers for the M1 and M3 gates, after all milestones.
 - Nothing for max players: set to 6 live. Studio may still read 60.

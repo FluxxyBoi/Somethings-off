@@ -26,6 +26,11 @@ local function isInteger(value: any, min: number, max: number): boolean
 	return type(value) == "number" and value >= min and value <= max and value % 1 == 0
 end
 
+-- Studio's test players have negative ids. The services look the player up, so any number is safe.
+local function isUserId(value: any): boolean
+	return isInteger(value, -2 ^ 53, 2 ^ 53)
+end
+
 -- NaN fails every comparison, so it is rejected along with out-of-range values.
 local function isPosition(value: any): boolean
 	return typeof(value) == "Vector3"
@@ -93,14 +98,14 @@ Net.ClientToServer = {
 		rate = 1,
 		burst = 3,
 		check = function(key, targetUserId)
-			return isId(key) and (targetUserId == nil or isInteger(targetUserId, 1, 2 ^ 53))
+			return isId(key) and (targetUserId == nil or isUserId(targetUserId))
 		end,
 	},
 	ScareRequest = {
 		rate = 1,
 		burst = 2,
 		check = function(targetUserId)
-			return isInteger(targetUserId, 1, 2 ^ 53)
+			return isUserId(targetUserId)
 		end,
 	},
 } :: { [string]: ClientRemote }

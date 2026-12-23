@@ -29,5 +29,10 @@ return {
 		Score = sound(118216115337749, 0.45, true, "music"),
 		Tag = sound(88863146139904, 0.5),
 		Ping = sound(94826730201250, 0.5),
+		Creak = sound(78131618115463, 0.45),
+		Puff = sound(127124284924943, 0.5),
+		Scare = sound(118598585323249, 0.75),
+		Spring = sound(82009910330312, 0.7),
+		Pop = sound(96833401781150, 0.6),
 	} :: { [string]: Info },
 }

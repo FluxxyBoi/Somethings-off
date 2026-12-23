@@ -81,7 +81,8 @@ function Purchases.grant(profile: Types.Profile, kind: string, key: string, log:
 	else
 		error(`nothing to give for {key}`)
 	end
-	table.insert(log.notices, `You got {entry.name}!`)
+	local name = if key == Purchases.GIFT then Catalog.Products.NightPassPremium.name else entry.name
+	table.insert(log.notices, `You got {name}!`)
 end
 
 return Purchases

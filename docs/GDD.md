@@ -442,7 +442,7 @@ Price note: Robux prices above are launch hypotheses. Use Roblox’s Managed Pri
 
 | Product | Price (Robux) | Contents |
 | --- | --- | --- |
-| Starter Pack (once per account) | 99 | Uniform, tag style, door stamp and 300 Tickets; offered once, after the first completed shift |
+| Starter Pack (once per account) | 99 | Uniform, tag style, door stamp and 300 Tickets; offered once, after the first completed shift, then stays in the shop until bought |
 | Gift a cosmetic | Item price | Buy any shop item for a friend in the same server; the friend gets a notification and the item |
 | Shift Room (private server) | 99 per month | Private server for friend groups; all modes available |
 
@@ -704,6 +704,7 @@ Map, exhibits, rooms, doors and lighting are built in the place (Workspace), wit
 | MonetizationService | Game pass checks, `ProcessReceipt`, Plus status, gifting, Rewarded Video hooks |
 | ShopService | Catalog, rotation (daily seed), Ticket purchases, equip |
 | NightPassService | Season definition, pass XP, tier claims |
+| ProgressService | Turns finished loops and shifts into XP, Tickets, logbook entries, challenges and badges |
 | DailyService | Daily attempt state, streaks, friends’ results |
 | SocialService wrapper | Invites, party grouping, Bring a Guard badge |
 | Telemetry | AnalyticsService funnel, economy and custom events |
@@ -712,7 +713,7 @@ Map, exhibits, rooms, doors and lighting are built in the place (Workspace), wit
 
 ### Client controllers
 
-TutorialController, InputController (InputContexts), TagController, HUDController, RevealController, CuratorController, ResultsController, ShopController, NightPassController, LogbookController, AnomalyFXController (local animation of behaviour, light and sound anomalies), AudioController, ScareController (plays the scare or the BOO sticker), SettingsController.
+TutorialController, InputController (InputContexts), TagController, HUDController, RevealController, CuratorController, ResultsController, ShopController, NightPassController, LogbookController, AnomalyFXController (local animation of behaviour, light and sound anomalies), AudioController, ScareController (plays the scare or the BOO sticker, target picker), MenuController (the one window for shop, Night Pass, Daily Shift, logbook, scares and settings), CosmeticsController (door stamps, reveal effects, animated titles), SettingsController.
 
 ### Remotes
 
@@ -726,7 +727,10 @@ TutorialController, InputController (InputContexts), TagController, HUDControlle
 | `ModeVote` | Client → Server | modeId | In ModeVote phase |
 | `ShopBuyWithTickets` | Client → Server | itemId | Exists; affordable; not owned |
 | `Equip` | Client → Server | slot, itemId | Owned |
-| `ClaimPassTier` | Client → Server | tier | Reached; premium owned if premium tier |
+| `ClaimPassTier` | Client → Server | tier | Claims every unclaimed reward up to that tier; reached; premium owned if premium tier |
+| `SetSetting` | Client → Server | name, value | Known setting; right type and range |
+| `BuyRequest` | Client → Server | key, targetUserId for gifts | On sale; not owned; receiver is in the server; opens Roblox’s own purchase prompt |
+| `DailyBoard`, `Notice` | Server → Client | friends’ scores for today; a short message | — |
 | `StateUpdate` | Server → Client | phase, clock, strikes, timer | — |
 | `TagsUpdate`, `RevealData`, `ResultsData`, `ProfileUpdate` | Server → Client | snapshots | — |
 | `ScareRequest` | Client → Server | targetUserId | Buyer has a credit; target is in the server, is not the buyer, is under 2 paid scares this shift and off cooldown; scare queued for the target’s next Walk phase |
@@ -744,11 +748,14 @@ DataStore `PlayerData_v1`, key `player_<UserId>` (UserId keys support Roblox’s
   rank = 1, xp = 0, tickets = 0,
   logbook = { [anomalyId] = firstFoundUnix },
   owned = { [itemId] = true },
-  equipped = { uniform, hat, tag, stamp, reveal, title, flashlight, emotes = {} },
+  equipped = { uniform, hat, tag, stamp, reveal, title, flashlight, scare, emotes = {} },
   stats = { shifts, wins, perfect, tags, exactTags, loneWolf, curatorFools },
-  daily = { lastDate, streak, freezeWeek, todayResult },
+  daily = { startedDay, lastDay, streak, freezeWeek, todayResult },
+  weekly = { week, counts = {} },          -- challenges
+  milestones = { [milestoneId] = true },   -- each paid once
   pass = { season, premium, xp, claimed = {} },
-  starterPackBought = false,
+  starterPackBought = false, starterPackOffered = false,
+  pendingGifts = { [productKey] = userId }, ads = { ... },
   receipts = { [purchaseId] = unix },   -- last 100, for idempotency
   scareCredits = 0,
   settings = { scares, captions, colourBlind, reducedMotion, music, sfx },
@@ -758,7 +765,8 @@ DataStore `PlayerData_v1`, key `player_<UserId>` (UserId keys support Roblox’s
 - **Session locking** with `UpdateAsync` and a lock timestamp, so two servers never write the same profile.
 - **Saves:** every 60 seconds if changed, on leave, and in `BindToClose`.
 - **Migrations:** `schema` number with ordered migration functions; never wipe data.
-- **Purchases:** `ProcessReceipt` loads the profile, returns `PurchaseGranted` only after the grant is saved, and ignores purchase IDs already in `receipts`.
+- **Purchases:** `ProcessReceipt` loads the profile, returns `PurchaseGranted` only after the grant is saved, and ignores purchase IDs already in `receipts`. A stray duplicate of something already owned is made good at 1 Ticket per Robux of list price.
+- **Friends’ Daily scores:** ordered store `DailyScores_v1`. **Gifts waiting for a player:** `Gifts_v1`. Both use `player_<UserId>` keys.
 
 ### Anti-exploit
 

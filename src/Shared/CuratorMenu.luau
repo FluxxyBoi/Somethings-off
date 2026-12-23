@@ -1,6 +1,6 @@
 --!strict
 -- What a Curator can do in Swap Shift: the six base transforms, and those that come with a game
--- `pass`. `transform`, or `needs` if set, must be in the exhibit's AllowedTransforms. Swap needs a
+-- `pass`: the Curator's Toolkit and the Scare Kit. `transform`, or `needs` if set, must be in the exhibit's AllowedTransforms. Swap needs a
 -- second exhibit; items with a `color` form the palette.
 
 export type Item = {
@@ -33,6 +33,7 @@ CuratorMenu.items = {
 	{ id = "Repaint", transform = "Repaint", needs = "Swap", part = "Canvas", pass = "CuratorToolkit", label = "Forgery", title = "Clever Forgery", detail = "This frame held a different picture." },
 	{ id = "Tilt", transform = "Rotate", needs = "Rotate", pass = "CuratorToolkit", label = "Tilt", title = "Slightly Crooked", detail = "This was left crooked." },
 	{ id = "Drift", transform = "Behaviour", needs = "Swap", pass = "CuratorToolkit", label = "Drift", title = "Restless", detail = "This slid slowly back and forth." },
+	{ id = "Trap", transform = "Behaviour", needs = "Rotate", pass = "ScareKit", label = "Trap", title = "Jumpscare Trap", detail = "This twitched, waiting for someone to come close." },
 } :: { Item }
 
 -- Named, so nobody has to tell them apart by colour alone.
@@ -63,7 +64,7 @@ function CuratorMenu.get(id: string): Item?
 	return nil
 end
 
-local BEHAVIOUR = { Flicker = "FlickerAny", Gaze = "EyesFollow", Drift = "Drift" }
+local BEHAVIOUR = { Flicker = "FlickerAny", Gaze = "EyesFollow", Drift = "Drift", Trap = "Trap" }
 
 -- The painting whose picture a forged one shows: five along, which always looks different.
 local function forgeryOf(model: Instance): string

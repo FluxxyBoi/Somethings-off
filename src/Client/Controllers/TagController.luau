@@ -9,10 +9,14 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local Net = require(ReplicatedStorage:WaitForChild("Net"))
+local Catalog = require(ReplicatedStorage:WaitForChild("Catalog"))
+local ClientProfile = require(script.Parent.Parent:WaitForChild("ClientProfile"))
+local CosmeticArt = require(script.Parent.Parent:WaitForChild("CosmeticArt"))
 local ExhibitPicker = require(script.Parent.Parent:WaitForChild("ExhibitPicker"))
 
 local TagController = {}
 
+local WHEEL_SLOTS = 8
 local AIM_DISTANCE = 40 -- further than tags reach, so aiming from afar can explain why it failed
 
 -- Notes do not show through walls; this keeps them from sinking into what they are stuck to.
@@ -88,17 +92,7 @@ local function drawTags()
 			row = board
 			boards[tag.exhibitId] = row
 		end
-		local note = make("Frame", row, { Size = UDim2.fromOffset(36, 36), BackgroundColor3 = slotColor(tag.slot), BorderSizePixel = 0, Rotation = -4 })
-		make("TextLabel", note, { -- shows through until the avatar picture loads
-			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 20,
-			TextColor3 = Color3.fromRGB(28, 26, 32), Text = string.upper(string.sub(tag.name, 1, 1)),
-		})
-		if tag.userId > 0 then
-			make("ImageLabel", note, {
-				Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6), BackgroundTransparency = 1,
-				Image = `rbxthumb://type=AvatarHeadShot&id={tag.userId}&w=48&h=48`,
-			})
-		end
+		CosmeticArt.note(row, tag.style, slotColor(tag.slot), 36, tag.userId, tag.name)
 	end
 	local left = Config.Tags.maxPerLoop - #TagController.mine()
 	hud.TagsLeft.Text = `Tags left: {left}`
@@ -146,33 +140,36 @@ local function drawPing(marker: Instance)
 	})
 end
 
+local function emoteText(id: string): string?
+	for _, emote in Config.Emotes do
+		if emote.id == id then
+			return emote.text
+		end
+	end
+	local item = Catalog.Cosmetics[id]
+	return item and item.slot == "emote" and item.look.text or nil
+end
+
 local function showEmote(player: Player)
 	local value = player:GetAttribute(Config.Attribute.Emote)
 	local head = player.Character and player.Character:FindFirstChild("Head")
 	if type(value) ~= "string" or not head then
 		return
 	end
-	local id = string.split(value, ":")[1]
-	for _, emote in Config.Emotes do
-		if emote.id == id then
-			local old = head:FindFirstChild("EmoteBubble")
-			if old then
-				old:Destroy()
-			end
-			local bubble = make("BillboardGui", head, {
-				Name = "EmoteBubble", Size = UDim2.fromOffset(150, 34), StudsOffset = Vector3.new(0, 2.6, 0) + TOWARD_CAMERA,
-				MaxDistance = 60, LightInfluence = 0,
-			})
-			local label = make("TextLabel", bubble, {
-				Size = UDim2.fromScale(1, 1), BackgroundColor3 = slotColor(player:GetAttribute(Config.Attribute.Slot)),
-				BorderSizePixel = 0, Font = Enum.Font.GothamBold, TextSize = 18, TextColor3 = Color3.fromRGB(28, 26, 32), Text = emote.text,
-			})
-			make("UICorner", label, { CornerRadius = UDim.new(0, 10) })
-			task.delay(Config.EmoteSeconds, function()
-				bubble:Destroy()
-			end)
-		end
+	local text = emoteText(string.split(value, ":")[1])
+	if not text then
+		return
 	end
+	local old = head:FindFirstChild("EmoteBubble")
+	if old then
+		old:Destroy()
+	end
+	local bubble = make("BillboardGui", head, { -- above the name tag
+		Name = "EmoteBubble", Size = UDim2.fromOffset(190, 34), StudsOffset = Vector3.new(0, 3.4, 0) + TOWARD_CAMERA,
+		MaxDistance = 60, LightInfluence = 0,
+	})
+	CosmeticArt.bubble(bubble, text, slotColor(player:GetAttribute(Config.Attribute.Slot)))
+	task.delay(Config.EmoteSeconds, bubble.Destroy, bubble)
 end
 
 local function watchPlayer(player: Player)
@@ -183,7 +180,7 @@ end
 
 local function setWheel(open: boolean)
 	wheel.Visible = open
-	InputController.setMenuOpen(open)
+	InputController.setMenuOpen("EmoteWheel", open)
 	if open and InputController.isGamepad() then
 		GuiService.SelectedObject = wheel.Emote1
 	elseif not open and GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(wheel) then
@@ -191,9 +188,34 @@ local function setWheel(open: boolean)
 	end
 end
 
+-- The base four, then the ones the player equipped.
+local function wheelEmotes(): { string }
+	local list = {}
+	for _, emote in Config.Emotes do
+		table.insert(list, emote.id)
+	end
+	local profile = ClientProfile.get()
+	for _, id in if profile then profile.equipped.emotes else {} do
+		table.insert(list, id)
+	end
+	return list
+end
+
+local function refreshWheel()
+	local list = wheelEmotes()
+	for index = 1, WHEEL_SLOTS do
+		local button = wheel["Emote" .. index]
+		button.Visible = list[index] ~= nil
+		if list[index] then
+			button.Text = `{index}  {emoteText(list[index])}`
+		end
+	end
+end
+
 local function chooseEmote(index: number)
-	if wheel.Visible then
-		Net.get("EmoteRequest"):FireServer(Config.Emotes[index].id)
+	local id = wheelEmotes()[index]
+	if wheel.Visible and id then
+		Net.get("EmoteRequest"):FireServer(id)
 		setWheel(false)
 	end
 end
@@ -237,10 +259,10 @@ function TagController.Start()
 	hud.EmoteButton.Activated:Connect(function()
 		setWheel(not wheel.Visible)
 	end)
-	for index, emote in Config.Emotes do
-		local button = wheel["Emote" .. index]
-		button.Text = `{index}  {emote.text}`
-		button.Activated:Connect(function()
+	refreshWheel()
+	ClientProfile.onChange(refreshWheel)
+	for index = 1, WHEEL_SLOTS do
+		wheel["Emote" .. index].Activated:Connect(function()
 			chooseEmote(index)
 		end)
 		InputController.onPressed("Choice" .. index, function()

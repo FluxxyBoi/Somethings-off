@@ -623,8 +623,8 @@ return function()
 	local poster = part(staff, "Rules", Vector3.new(5, 5, 0.1), Vector3.new(36, 7.5, -1.42), CREAM)
 	sign(poster, Enum.NormalId.Back, "NIGHT RULES\n1. Learn the gallery.\n2. Something changed? RED.\n3. Nothing changed? GREEN.\n4. Never trust the duck.", DARK)
 
-	mesh(rest, "Sofa", "SofaBase", Vector3.new(8, 2.65, 3.4), CFrame.lookAt(Vector3.new(8, 1.33, 15.7), Vector3.new(8, 1.33, 0)), Color3.fromRGB(110, 50, 60), { Material = Enum.Material.Fabric })
-	for _, x in { 6.45, 9.55 } do
+	mesh(rest, "Sofa", "SofaBase", Vector3.new(8, 2.65, 3.4), CFrame.lookAt(Vector3.new(14, 1.33, 15.7), Vector3.new(14, 1.33, 0)), Color3.fromRGB(110, 50, 60), { Material = Enum.Material.Fabric })
+	for _, x in { 12.45, 15.55 } do
 		mesh(rest, "Cushion", "SofaCushion", Vector3.new(3, 0.6, 2.4), Vector3.new(x, 1.55, 15.2), Color3.fromRGB(150, 75, 80), { Material = Enum.Material.Fabric })
 	end
 	local machine = CFrame.lookAt(Vector3.new(16, 4, -0.1), Vector3.new(16, 4, 20))
@@ -632,6 +632,43 @@ return function()
 	part(rest, "VendingWindow", Vector3.new(2.4, 4.4, 0.1), machine * CFrame.new(0.45, 0.1, -1.36), Color3.fromRGB(190, 225, 235), { Material = Enum.Material.Neon })
 	part(rest, "MirrorFrame", Vector3.new(5.4, 7.4, 0.2), Vector3.new(8, 5, -1.4), WOOD)
 	part(rest, "Mirror", Vector3.new(5, 7, 0.1), Vector3.new(8, 5, -1.28), Color3.fromRGB(200, 215, 225), { Material = Enum.Material.Glass, Reflectance = 0.5 })
+
+	-- Boards and the mirror open their page. F and not E, which is the emote wheel.
+	local function opens(target, page, action)
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ActionText, prompt.ObjectText = action, ""
+		prompt.KeyboardKeyCode = Enum.KeyCode.F
+		prompt.MaxActivationDistance = 8
+		prompt.RequiresLineOfSight = false
+		prompt:SetAttribute("Page", page)
+		CollectionService:AddTag(prompt, "MenuPrompt")
+		prompt.Parent = target
+	end
+	opens(rest.Mirror, "Shop", "Try uniforms")
+	local passBoard = part(rest, "NightPassBoard", Vector3.new(0.3, 5, 7), Vector3.new(0.7, 6.5, 4), Color3.fromRGB(55, 40, 85))
+	sign(passBoard, Enum.NormalId.Right, "NIGHT PASS\n50 tiers of rewards\nFree track for everyone", Color3.fromRGB(255, 205, 90))
+	opens(passBoard, "Pass", "Night Pass")
+	local scareBoard = part(rest, "ScareBoard", Vector3.new(0.3, 5, 7), Vector3.new(19.3, 6.5, 4.5), Color3.fromRGB(35, 32, 42))
+	sign(scareBoard, Enum.NormalId.Left, "SCARE A GUARD\nPick a friend. Boo.", Color3.fromRGB(240, 240, 250))
+	opens(scareBoard, "Scares", "Scare a Guard")
+
+	-- VIP lounge corner. The rope is solid; CosmeticsController opens it for VIPs.
+	local velvet, gilt = Color3.fromRGB(130, 25, 45), Color3.fromRGB(235, 190, 80)
+	part(rest, "LoungeRug", Vector3.new(7.4, 0.08, 6.8), Vector3.new(4.2, 0.04, 14), velvet, { Material = Enum.Material.Fabric, CanCollide = false })
+	mesh(rest, "LoungeSofa", "SofaBase", Vector3.new(6, 2.65, 3), CFrame.lookAt(Vector3.new(3.8, 1.33, 15.8), Vector3.new(3.8, 1.33, 0)), gilt, { Material = Enum.Material.Fabric })
+	for _, x in { 2.6, 5 } do
+		mesh(rest, "LoungeCushion", "SofaCushion", Vector3.new(2.3, 0.6, 2.1), Vector3.new(x, 1.55, 15.4), velvet, { Material = Enum.Material.Fabric })
+	end
+	sign(part(rest, "LoungeSign", Vector3.new(6, 1.6, 0.2), Vector3.new(4, 8.5, 17.35), velvet), Enum.NormalId.Front, "VIP LOUNGE", gilt)
+	for _, at in { { 0.9, 10.4 }, { 4.4, 10.4 }, { 8, 10.4 }, { 8, 13.8 }, { 8, 17 } } do
+		part(rest, "RopePost", Vector3.new(0.3, 3, 0.3), Vector3.new(at[1], 1.5, at[2]), GOLD, { CanCollide = false })
+	end
+	local soft = { Material = Enum.Material.Fabric, CanCollide = false }
+	part(rest, "Rope", Vector3.new(7.1, 0.22, 0.22), Vector3.new(4.45, 2.6, 10.4), velvet, soft)
+	part(rest, "Rope", Vector3.new(0.22, 0.22, 6.6), Vector3.new(8, 2.6, 13.7), velvet, soft)
+	for _, w in { { Vector3.new(7.6, 12, 0.3), Vector3.new(4.2, 6, 10.4) }, { Vector3.new(0.3, 12, 7.1), Vector3.new(8, 6, 13.9) } } do
+		CollectionService:AddTag(part(rest, "RopeBarrier", w[1], w[2], velvet, { Transparency = 1, CanQuery = false, CanTouch = false }), "VipRope")
+	end
 
 	-- Anomaly props -----------------------------------------------------------------------------
 	local props = clear(ServerStorage.AnomalyProps)

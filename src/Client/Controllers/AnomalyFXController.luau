@@ -7,19 +7,22 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 
 local AnomalyFXController = {}
 
 local AudioController: any
+local SettingsController: any
 
 type Effect = { step: (elapsed: number) -> (), stop: () -> () }
 
 -- A sound from an exhibit, with a small note over it so that players who can't hear it have the
 -- same chance. The note is hidden by walls and fades out with the sound.
-local function captioned(part: BasePart, sound: string, caption: string, every: number?): () -> ()
-	local silence = AudioController.attach(part, sound, every)
+local soundNotes: { [BillboardGui]: boolean } = {}
+
+local function soundNote(part: BasePart, caption: string): () -> ()
 	local note = Instance.new("BillboardGui")
 	note.Name = "SoundNote"
 	note.Size = UDim2.fromOffset(130, 24)
@@ -35,10 +38,21 @@ local function captioned(part: BasePart, sound: string, caption: string, every: 
 	label.TextStrokeTransparency = 0.4
 	label.Text = "♪ " .. caption
 	label.Parent = note
+	note.Enabled = SettingsController.get("captions")
 	note.Parent = part
+	soundNotes[note] = true
+	return function()
+		soundNotes[note] = nil
+		note:Destroy()
+	end
+end
+
+local function captioned(part: BasePart, sound: string, caption: string, every: number?): () -> ()
+	local silence = AudioController.attach(part, sound, every)
+	local hide = soundNote(part, caption)
 	return function()
 		silence()
-		note:Destroy()
+		hide()
 	end
 end
 
@@ -46,9 +60,9 @@ local SPIN_RADIANS_PER_SECOND = 0.6
 -- Seconds on, off, on, off... Under three flashes a second, for photosensitive players.
 local FLICKER = { 1.4, 0.12, 0.5, 0.25, 2.1, 0.15 }
 
--- Turns a whole model about its pivot. Every frame starts from the saved positions, so nothing
+-- Moves a whole model relative to its pivot. Every frame starts from the saved positions, so nothing
 -- drifts and reset() is exact: a leftover hair's breadth would be an anomaly in the next loop.
-local function turnable(model: Model): ((number) -> (), () -> ())
+local function posable(model: Model): ((CFrame) -> (), () -> ())
 	local pivot = model:GetPivot()
 	local parts: { [BasePart]: { original: CFrame, offset: CFrame } } = {}
 	for _, part in model:GetDescendants() do
@@ -56,8 +70,8 @@ local function turnable(model: Model): ((number) -> (), () -> ())
 			parts[part] = { original = part.CFrame, offset = pivot:ToObjectSpace(part.CFrame) }
 		end
 	end
-	return function(radians)
-		local turned = pivot * CFrame.Angles(0, radians, 0)
+	return function(pose)
+		local turned = pivot * pose
 		for part, saved in parts do
 			part.CFrame = turned * saved.offset
 		end
@@ -66,6 +80,13 @@ local function turnable(model: Model): ((number) -> (), () -> ())
 			part.CFrame = saved.original
 		end
 	end
+end
+
+local function turnable(model: Model): ((number) -> (), () -> ())
+	local pose, reset = posable(model)
+	return function(radians)
+		pose(CFrame.Angles(0, radians, 0))
+	end, reset
 end
 
 local function spin(model: Model): Effect?
@@ -332,6 +353,109 @@ local function music(model: Model): Effect?
 	return { step = function() end, stop = captioned(box, "MusicBox", "music playing") }
 end
 
+local TWITCH_SECONDS, NEAR = 0.55, 8
+
+local function puff(position: Vector3)
+	local spot = Instance.new("Part")
+	spot.Name = "DustPuff"
+	spot.Anchored, spot.CanCollide, spot.CanQuery, spot.CanTouch = true, false, false, false
+	spot.Transparency, spot.Size, spot.Position = 1, Vector3.one * 2, position
+	local dust = Instance.new("ParticleEmitter")
+	dust.Enabled = false
+	dust.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	dust.Color = ColorSequence.new(Color3.fromRGB(205, 190, 165))
+	dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1) })
+	dust.Size = NumberSequence.new(0.7, 2)
+	dust.Lifetime = NumberRange.new(0.6, 1.1)
+	dust.Speed = NumberRange.new(1.5, 3.5)
+	dust.SpreadAngle = Vector2.new(180, 180)
+	dust.Parent = spot
+	spot.Parent = Workspace
+	AudioController.playAt(spot, "Puff")
+	dust:Emit(16)
+	task.delay(3.2, spot.Destroy, spot)
+end
+
+-- The Jumpscare Trap's only tell: every few seconds a small shudder and a quiet creak, a little
+-- stronger up close. The server says when, so everyone sees the same twitch, and when it is disarmed.
+local function trap(model: Model): Effect?
+	local part = model:FindFirstChildWhichIsA("BasePart", true)
+	if not part or model:GetAttribute("Disarmed") then
+		return nil
+	end
+	local pose, reset = posable(model)
+	local inGallery = model:IsDescendantOf(Workspace)
+	local startedAt: number? = nil
+	local strength = 1
+	local hide: (() -> ())? = nil
+	local connections: { RBXScriptConnection } = {}
+	local function twitch()
+		local distance = ((Workspace.CurrentCamera :: Camera).CFrame.Position - part.Position).Magnitude
+		strength = if not inGallery or distance <= NEAR then 1.6 else 1
+		startedAt = os.clock()
+		if inGallery then
+			AudioController.playAt(part, "Creak")
+			if hide then
+				hide()
+			end
+			local mine = soundNote(part, "creaking")
+			hide = mine
+			task.delay(1.4, function()
+				if hide == mine then
+					hide = nil
+					mine()
+				end
+			end)
+		end
+	end
+	local function stop()
+		for _, connection in connections do
+			connection:Disconnect()
+		end
+		table.clear(connections)
+		if hide then
+			hide()
+			hide = nil
+		end
+		startedAt = nil
+		reset()
+	end
+	if inGallery then
+		table.insert(connections, model:GetAttributeChangedSignal("Twitch"):Connect(function()
+			if model:GetAttribute("Twitch") then
+				twitch()
+			end
+		end))
+		table.insert(connections, model:GetAttributeChangedSignal("Disarmed"):Connect(function()
+			if model:GetAttribute("Disarmed") then
+				stop()
+				puff(model:GetBoundingBox().Position)
+			end
+		end))
+	end
+	local lastShown = 0
+	return {
+		step = function(elapsed)
+			if not inGallery and elapsed - lastShown > 2 then -- the reveal's copy keeps its own time
+				lastShown = elapsed
+				twitch()
+			end
+			local from = startedAt
+			if from then
+				local t = (os.clock() - from) / TWITCH_SECONDS
+				if t >= 1 then
+					startedAt = nil
+					reset()
+				else
+					local swing = math.sin(t * 22) * (1 - t) * strength
+					pose(CFrame.new(swing * 0.05, 0, 0) * CFrame.Angles(0, math.rad(swing * 1.5), math.rad(swing * 2.4)))
+				end
+			end
+		end,
+		stop = stop,
+	}
+end
+
 local EFFECTS: { [string]: (Model) -> Effect? } = {
 	Spin = spin,
 	Flicker = flicker,
@@ -343,6 +467,7 @@ local EFFECTS: { [string]: (Model) -> Effect? } = {
 	Snow = snow,
 	Music = music,
 	FacePlayer = facePlayer,
+	Trap = trap,
 }
 
 local running: { [Model]: { effect: Effect, startedAt: number } } = {}
@@ -371,9 +496,15 @@ end
 
 function AnomalyFXController.Init(modules: { [string]: any })
 	AudioController = modules.AudioController
+	SettingsController = modules.SettingsController
 end
 
 function AnomalyFXController.Start()
+	SettingsController.onChange(function()
+		for note in soundNotes do
+			note.Enabled = SettingsController.get("captions")
+		end
+	end)
 	local function watch(instance: Instance)
 		local model = instance :: Model
 		model:GetAttributeChangedSignal("Behaviour"):Connect(function()

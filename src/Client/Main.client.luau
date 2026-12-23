@@ -10,6 +10,7 @@ Loader.boot(script.Parent:WaitForChild("Controllers"), {
 	"InputController",
 	"AudioController",
 	"HUDController",
+	"MenuController",
 	"TagController",
 	"RevealController",
 	"AnomalyFXController",
@@ -20,6 +21,7 @@ Loader.boot(script.Parent:WaitForChild("Controllers"), {
 	"ShopController",
 	"NightPassController",
 	"LogbookController",
+	"CosmeticsController",
 	"TutorialController",
 })
 print("[Client] controllers started")

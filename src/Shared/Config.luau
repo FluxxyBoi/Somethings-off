@@ -90,6 +90,12 @@ Config.Scares = {
 	-- Jumpscare Trap tell: a twitch and a quiet creak at random intervals.
 	trapTwitchMinSeconds = 4,
 	trapTwitchMaxSeconds = 7,
+	trapRadius = 7, -- studs; tags reach 14, so a careful guard can always disarm it first
+	trapGraceSeconds = 0.8, -- after the first twitch near a finder
+	-- A paid scare springs from an exhibit this far ahead of its target.
+	paidAfterSeconds = 3, -- into the walk
+	aheadMin = 3,
+	aheadMax = 13,
 }
 
 -- CollectionService tags and attribute names shared by the place and the code.

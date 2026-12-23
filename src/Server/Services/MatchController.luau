@@ -26,6 +26,7 @@ local DailyService: any
 local LiveConfig: any
 local ProfileService: any
 local ProgressService: any
+local ScareService: any
 local ScoreService: any
 local ShiftDirector: any
 local ShopService: any
@@ -253,6 +254,7 @@ local function collectVotes(): (Types.Door?, { any })
 				Telemetry.step(player, "Card Closed") -- walking closes it, tap or not
 			end
 		end
+		ScareService.update(state.phase == "Walk", voters(), curator)
 		local elapsed = os.clock() - startedAt
 		local votes = if updateEntryDoors(elapsed) then VoteService.poll(voters()) else {}
 		for _, vote in votes do
@@ -290,6 +292,7 @@ end
 
 local function resetGallery()
 	Stage.clearGallery() -- someone may have respawned or been moved during the reveal
+	ScareService.endLoop()
 	AnomalyService.revert()
 	TagService.clear()
 end
@@ -486,7 +489,7 @@ local function runNightShift()
 		end
 		local winner, votes = collectVotes()
 		if #participants == 0 then
-			AnomalyService.revert()
+			resetGallery()
 			return
 		end
 		gatherInAirlock()
@@ -763,6 +766,7 @@ local function runMatch()
 	table.clear(dailyScored)
 	table.clear(dailyGrid)
 	ProgressService.beginMatch()
+	ScareService.beginMatch()
 	for _, player in participants do
 		board[player] = ScoreService.newRow()
 	end
@@ -789,6 +793,7 @@ function MatchController.Init(modules: { [string]: any })
 	LiveConfig = modules.LiveConfig
 	ProfileService = modules.ProfileService
 	ProgressService = modules.ProgressService
+	ScareService = modules.ScareService
 	ScoreService = modules.ScoreService
 	ShiftDirector = modules.ShiftDirector
 	ShopService = modules.ShopService
@@ -839,6 +844,10 @@ end
 function MatchController.Start()
 	ProfileService.onLoaded(sendState) -- now it is known whether to show the tutorial
 	RemoteGuard.listen("ModeVote", onModeVote)
+	ScareService.setRule(function(player)
+		return ProfileService.isSettled(player)
+			and (not isNew(player) or (loopsPlayed[player] or 0) >= Config.Scares.newPlayerSafeLoops)
+	end)
 	TagService.setRule(function(player)
 		return state.phase == "Walk"
 			and player ~= curator

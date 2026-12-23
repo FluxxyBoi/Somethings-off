@@ -1,5 +1,5 @@
 --!nonstrict
--- Builds the M1 ScreenGuis into StarterGui. Edit mode only; rerunning replaces them.
+-- Builds the ScreenGuis into StarterGui. Edit mode only; rerunning replaces them.
 -- Controllers find elements by name, so names here are part of the contract.
 -- Run: require(game.ServerStorage.DevTools.BuildUI:Clone())()
 
@@ -42,7 +42,7 @@ local function screen(name, order, enabled)
 	end
 	return make("ScreenGui", StarterGui, {
 		Name = name, ResetOnSpawn = false, DisplayOrder = order, Enabled = enabled,
-		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
+		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	})
 end
 
@@ -68,7 +68,7 @@ return function()
 	-- HUD
 	local hud = screen("HUD", 1, true)
 	local top = make("Frame", hud, {
-		Name = "Top", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(176, 60),
+		Name = "Top", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(196, 60),
 		BackgroundColor3 = INK, BackgroundTransparency = 0.25, Visible = false,
 	})
 	round(top, 12)
@@ -126,12 +126,54 @@ return function()
 		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 8), TextSize = 16, BackgroundTransparency = 0.2, Visible = false,
 	})
 	local wheel = make("Frame", hud, {
-		Name = "EmoteWheel", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -94, 0, 8), Size = UDim2.fromOffset(190, 206),
+		Name = "EmoteWheel", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -94, 0, 8), Size = UDim2.fromOffset(262, 206),
 		BackgroundTransparency = 1, Visible = false,
 	})
-	make("UIListLayout", wheel, { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
-	for i = 1, 4 do
-		button(wheel, "Emote" .. i, "", UDim2.new(1, 0, 0, 46), { LayoutOrder = i })
+	make("UIGridLayout", wheel, {
+		CellSize = UDim2.fromOffset(128, 46), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder,
+		FillDirection = Enum.FillDirection.Vertical, StartCorner = Enum.StartCorner.TopRight, HorizontalAlignment = Enum.HorizontalAlignment.Right,
+	})
+	for i = 1, 8 do
+		button(wheel, "Emote" .. i, "", UDim2.fromOffset(0, 0), { LayoutOrder = i, TextSize = 14, TextWrapped = true })
+	end
+	button(hud, "ShopButton", "Shop", UDim2.fromOffset(76, 44), {
+		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 58), TextSize = 16, BackgroundTransparency = 0.2,
+	})
+	button(hud, "LogButton", "Logbook", UDim2.fromOffset(76, 44), {
+		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 108), TextSize = 15, BackgroundTransparency = 0.2,
+	})
+
+	-- Toasts: above every screen, at the left, never in the way of a tap.
+	local toasts = make("Frame", screen("Toasts", 40, true), {
+		Name = "List", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 38), Size = UDim2.new(0.5, 0, 0, 200),
+	})
+	make("UISizeConstraint", toasts, { MaxSize = Vector2.new(270, 300) })
+	make("UIListLayout", toasts, { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder })
+	local toast = text(toasts, "Template", 15, {
+		Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.fromRGB(78, 62, 40), BackgroundTransparency = 0, Visible = false,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	})
+	make("UIPadding", toast, { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) })
+	round(toast, 8)
+
+	-- Shop, Night Pass, Daily Shift, logbook, scares and settings. MenuController lays it out.
+	local window = make("Frame", screen("Menu", 10, false), {
+		Name = "Window", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.97, 0.97),
+		BackgroundColor3 = INK, Active = true,
+	})
+	make("UISizeConstraint", window, { MaxSize = Vector2.new(900, 600) })
+	round(window, 12)
+	make("UIPadding", window, { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) })
+	local header = make("Frame", window, { Name = "Top", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0) })
+	text(header, "Rank", 14, { Size = UDim2.new(1, -52, 0, 22) })
+	text(header, "Tickets", 14, { Size = UDim2.new(1, -52, 0, 22), Position = UDim2.fromOffset(0, 22), TextColor3 = GOLD })
+	button(header, "Close", "×", UDim2.fromOffset(44, 44), { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), TextSize = 26 })
+	local tabs = make("Frame", window, { Name = "Tabs", BackgroundTransparency = 1 })
+	make("UIListLayout", tabs, { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder })
+	local pages = make("Frame", window, { Name = "Pages", BackgroundTransparency = 1 })
+	for i, tab in { { "Shop", "Shop" }, { "Pass", "Pass" }, { "Daily", "Daily" }, { "Logbook", "Logbook" }, { "Scares", "Scares" }, { "Settings", "Settings" } } do
+		button(tabs, tab[1], tab[2], UDim2.new(1 / 6, -4, 1, 0), { LayoutOrder = i, TextSize = 13 })
+		make("Frame", pages, { Name = tab[1], Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
 	end
 
 	-- Curator menu: along the bottom, clear of the thumbstick and jump button.
@@ -144,7 +186,9 @@ return function()
 	round(menu, 12)
 	make("UIPadding", menu, { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) })
 	make("UIListLayout", menu, { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center })
-	text(menu, "Help", 16, { LayoutOrder = 1 })
+	local head = make("Frame", menu, { Name = "Header", LayoutOrder = 1, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44) })
+	text(head, "Help", 16, { Size = UDim2.new(1, -138, 1, 0) })
+	button(head, "Done", "Done", UDim2.new(0, 132, 1, 0), { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), BackgroundColor3 = GREEN, TextSize = 15, TextWrapped = true })
 	local changes = make("Frame", menu, { Name = "Changes", LayoutOrder = 2, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 92) })
 	local colours = make("Frame", menu, { Name = "Colours", LayoutOrder = 2, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 92), Visible = false })
 	for _, grid in { changes, colours } do
@@ -160,7 +204,6 @@ return function()
 	end
 	button(changes, "Paint", "Paint", UDim2.fromOffset(0, 0), { LayoutOrder = 99, TextSize = 15 })
 	button(colours, "Back", "Back", UDim2.fromOffset(0, 0), { LayoutOrder = 99, TextSize = 15 })
-	button(menu, "Done", "Done", UDim2.new(1, 0, 0, 44), { LayoutOrder = 3, BackgroundColor3 = GREEN })
 
 	-- CCTV
 	local cctv = screen("Cctv", 2, false)
@@ -183,7 +226,11 @@ return function()
 	text(note, "Hint", 15, { LayoutOrder = 4, TextColor3 = Color3.fromRGB(100, 92, 85), Font = Enum.Font.Gotham, Text = "Tap anywhere or start walking" })
 
 	-- Reveal
-	local reveal = panel(screen("Reveal", 4, false), "Panel", 560, 350)
+	local revealScreen = screen("Reveal", 4, false)
+	button(revealScreen, "GetEffect", "Get this effect", UDim2.fromOffset(116, 44), {
+		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -8), TextSize = 13, BackgroundTransparency = 0.2, Visible = false,
+	})
+	local reveal = panel(revealScreen, "Panel", 560, 350)
 	text(reveal, "Verdict", 28, { LayoutOrder = 1 })
 	local views = make("Frame", reveal, { Name = "Views", LayoutOrder = 2, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -168) })
 	for i, name in { "Before", "After" } do
@@ -204,20 +251,23 @@ return function()
 	text(results, "Outcome", 28, { LayoutOrder = 1, TextColor3 = GOLD })
 	text(results, "Summary", 16, { LayoutOrder = 2, Font = Enum.Font.Gotham })
 	local rows = make("ScrollingFrame", results, {
-		Name = "Rows", LayoutOrder = 3, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -156), CanvasSize = UDim2.new(),
+		Name = "Rows", LayoutOrder = 3, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -178), CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 8, ScrollBarImageColor3 = GOLD, ScrollingDirection = Enum.ScrollingDirection.Y, Selectable = false,
 	})
 	make("UIListLayout", rows, { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 2) })
 	text(rows, "Template", 16, { Visible = false, Font = Enum.Font.GothamMedium, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, -12, 0, 20) })
-	text(results, "Next", 14, { LayoutOrder = 4, Font = Enum.Font.Gotham })
+	local more = make("Frame", results, { Name = "More", LayoutOrder = 4, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44) })
+	text(more, "Next", 14, { Size = UDim2.new(1, -166, 1, 0), Font = Enum.Font.Gotham })
+	button(more, "Invite", "Invite", UDim2.new(0, 78, 1, 0), { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -82, 0, 0), TextSize = 15 })
+	button(more, "Shop", "Shop", UDim2.new(0, 78, 1, 0), { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), TextSize = 15 })
 	local buttons = make("Frame", results, { Name = "Buttons", LayoutOrder = 5, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 50) })
 	make("UIListLayout", buttons, {
 		FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
 	})
-	button(buttons, "PlayAgain", "Play again", UDim2.new(0.42, -4, 1, 0), { LayoutOrder = 1, BackgroundColor3 = GREEN, TextSize = 20 })
-	button(buttons, "SwapShift", "Swap Shift", UDim2.new(0.34, -4, 1, 0), { LayoutOrder = 2 })
-	button(buttons, "Invite", "Invite", UDim2.new(0.24, -4, 1, 0), { LayoutOrder = 3 })
+	button(buttons, "PlayAgain", "Play again", UDim2.new(0.38, -4, 1, 0), { LayoutOrder = 1, BackgroundColor3 = GREEN, TextSize = 19 })
+	button(buttons, "SwapShift", "Swap Shift", UDim2.new(0.31, -4, 1, 0), { LayoutOrder = 2, TextSize = 16, TextWrapped = true })
+	button(buttons, "DailyShift", "Daily Shift", UDim2.new(0.31, -4, 1, 0), { LayoutOrder = 3, TextSize = 16, TextWrapped = true })
 
 	return #StarterGui:GetChildren()
 end

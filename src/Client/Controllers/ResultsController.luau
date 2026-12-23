@@ -7,15 +7,22 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
 local Workspace = game:GetService("Workspace")
 
+local Catalog = require(ReplicatedStorage:WaitForChild("Catalog"))
 local Net = require(ReplicatedStorage:WaitForChild("Net"))
+local Progression = require(ReplicatedStorage:WaitForChild("Progression"))
+local Price = require(script.Parent.Parent:WaitForChild("Price"))
+local Ui = require(script.Parent.Parent:WaitForChild("Ui"))
 
 local ResultsController = {}
 
-local GOLD, PAPER = Color3.fromRGB(255, 205, 90), Color3.fromRGB(245, 238, 222)
+local GOLD, PAPER = Ui.GOLD, Ui.PAPER
 
 local gui: any
 local HUDController: any
 local InputController: any
+local LogbookController: any
+local MenuController: any
+local ShopController: any
 local choice: string? = nil
 local canSwap = false
 
@@ -33,10 +40,36 @@ local function refreshButtons()
 	local buttons = gui.Panel.Buttons
 	buttons.PlayAgain.Text = if choice == "NightShift" then "✓ Play again" else "Play again"
 	buttons.SwapShift.Text = if choice == "SwapShift" then "✓ Swap Shift" else "Swap Shift"
+	buttons.DailyShift.Text = if choice == "DailyShift" then "✓ Daily Shift" else "Daily Shift"
 	buttons.SwapShift.Active = canSwap
 	buttons.SwapShift.Selectable = canSwap
 	buttons.SwapShift.BackgroundTransparency = if canSwap then 0 else 0.7
 	buttons.SwapShift.TextTransparency = if canSwap then 0 else 0.5
+end
+
+-- One suggestion, in the list with everything else: no pop-up, no countdown.
+local function addOffer(order: number, offer: { kind: string, key: string })
+	local _, entry = Catalog.lookup(offer.key)
+	local item = Catalog.Cosmetics[offer.key]
+	if not entry and not item then
+		return
+	end
+	local card = Ui.make("Frame", gui.Panel.Rows, { Name = "Offer", LayoutOrder = order, Size = UDim2.new(1, -12, 0, 50), BackgroundColor3 = Ui.CARD })
+	Ui.round(card, 8)
+	local name = if item then item.name else (entry :: any).name
+	Ui.label(card, name, 16, { Position = UDim2.fromOffset(10, 3), Size = UDim2.new(1, -170, 1, -6), TextXAlignment = Enum.TextXAlignment.Left })
+	local button = Ui.button(card, "", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0), Size = UDim2.fromOffset(150, 44), TextSize = 15 }, function()
+		if offer.kind == "nightpass" then
+			MenuController.open("Pass")
+		else
+			ShopController.open("Featured", offer.key)
+		end
+	end)
+	if item and item.tickets then
+		button.Text = `See it: {item.tickets} Tickets`
+	else
+		Price.show(button, offer.key, "See it")
+	end
 end
 
 local function show(data: any)
@@ -45,12 +78,16 @@ local function show(data: any)
 	if swap then
 		panel.Outcome.Text = "Swap Shift over!"
 		panel.Summary.Text = if data.rows[1] then `Sharpest eye: {data.rows[1].name}` else ""
+	elseif data.mode == "DailyShift" and data.daily then
+		panel.Outcome.Text = if data.won then "Daily Shift done!" else "Daily Shift: fired!"
+		panel.Summary.Text = LogbookController.gridText(data.daily.grid)
+			.. (if data.daily.scored then `  Streak: {data.daily.streak}` else "  Practice: only today's first try counts")
 	else
 		panel.Outcome.Text = if data.won then "Sunrise! You made it." else "You're fired!"
 		panel.Summary.Text = `Reached {HUDController.clockText(data.correctLoops)} with {data.strikes} of 3 strikes`
 	end
 	for _, child in panel.Rows:GetChildren() do
-		if child:IsA("TextLabel") and child.Name ~= "Template" then
+		if child:IsA("GuiObject") and child.Name ~= "Template" then
 			child:Destroy()
 		end
 	end
@@ -58,6 +95,12 @@ local function show(data: any)
 	local function add(text: string, color: Color3)
 		order += 1
 		addRow(order, text, color)
+	end
+	if data.rank then
+		local cost = Progression.rankCost(data.rank)
+		add(`Rank {data.rank}   +{data.xp} XP   +{data.tickets} Tickets`, GOLD)
+		order += 1
+		Ui.bar(panel.Rows, { LayoutOrder = order, Size = UDim2.new(1, -12, 0, 10) })(data.rankXp / cost)
 	end
 	for _, row in data.rows do
 		local accuracy = if row.votes > 0 then `{math.round(100 * row.correct / row.votes)}% right` else "no votes"
@@ -70,6 +113,13 @@ local function show(data: any)
 	if #data.newFinds > 0 then
 		add(`You found: {table.concat(data.newFinds, ", ")}`, PAPER)
 	end
+	for _, notice in data.notices do
+		add(notice, PAPER)
+	end
+	if data.offer then
+		addOffer(order + 1, data.offer)
+	end
+	panel.Rows.CanvasPosition = Vector2.zero
 	choice = nil
 	gui.Enabled = true
 	if InputController.isGamepad() then
@@ -86,6 +136,9 @@ end
 function ResultsController.Init(modules: { [string]: any })
 	HUDController = modules.HUDController
 	InputController = modules.InputController
+	LogbookController = modules.LogbookController
+	MenuController = modules.MenuController
+	ShopController = modules.ShopController
 	gui = (Players.LocalPlayer :: any):WaitForChild("PlayerGui"):WaitForChild("Results")
 end
 
@@ -111,7 +164,7 @@ function ResultsController.Start()
 			local rows = gui.Panel.Rows :: ScrollingFrame
 			local below = rows.AbsoluteCanvasSize.Y - rows.CanvasPosition.Y - rows.AbsoluteWindowSize.Y
 			local text = if left then `Next shift in {left}` else "What next?"
-			gui.Panel.Next.Text = if below > 4 then `▼ Scroll for more    {text}` else text
+			gui.Panel.More.Next.Text = if below > 4 then `▼ Scroll for more\n{text}` else text
 		end
 	end)
 	local buttons = gui.Panel.Buttons
@@ -123,7 +176,13 @@ function ResultsController.Start()
 			choose("SwapShift")
 		end
 	end)
-	buttons.Invite.Activated:Connect(function()
+	buttons.DailyShift.Activated:Connect(function()
+		choose("DailyShift")
+	end)
+	gui.Panel.More.Shop.Activated:Connect(function()
+		ShopController.open("Featured")
+	end)
+	gui.Panel.More.Invite.Activated:Connect(function()
 		local ok, allowed = pcall(SocialService.CanSendGameInviteAsync, SocialService, Players.LocalPlayer)
 		if ok and allowed then
 			pcall(SocialService.PromptGameInvite, SocialService, Players.LocalPlayer)

@@ -3,6 +3,7 @@
 -- It reads its orders from attributes on its player, set by the server:
 --   BotVote = "right" | "wrong" | "none"; BotTag = boolean; BotMode = mode to vote for at the end;
 --   BotCurate = comma list of "MenuId:ExhibitId" ("Swap:One+Other"), or "bluff", or "idle" (let the timer run out);
+--   BotFire = JSON ["Remote", args...], sent whenever it changes;
 --   BotHostile = also send requests this player must not be allowed to make
 
 local Players = game:GetService("Players")
@@ -75,9 +76,22 @@ local function curate()
 			task.wait(0.5)
 		end
 	end
-	say(`curated {order}; menu says "{gui.Curator.Panel.Help.Text}"`)
+	say(`curated {order}; menu says "{gui.Curator.Panel.Header.Help.Text}"`)
 	Net.get("CuratorApply"):FireServer("Done", {})
 end
+
+player:GetAttributeChangedSignal("BotFire"):Connect(function()
+	local list = game:GetService("HttpService"):JSONDecode(player:GetAttribute("BotFire"))
+	Net.get(list[1]):FireServer(table.unpack(list, 2))
+end)
+Net.onClient("Notice", function(text)
+	say(`notice: {text}`)
+end)
+Net.onClient("ScarePlay", function(data)
+	task.wait(0.15)
+	local shown = if gui.ScareScreen:FindFirstChild("Scare") then "full scare" elseif workspace.Map:FindFirstChild("BooSticker", true) then "sticker" else "nothing"
+	say(`scared: {data.skin} at {data.exhibitId} by {data.fromName}, boo={data.boo}, on screen: {shown}`)
+end)
 
 workspace.CurrentCamera:GetPropertyChangedSignal("CameraType"):Connect(function()
 	local at = if latest then `{latest.mode} {latest.phase} as {latest.role}` else "before any state"

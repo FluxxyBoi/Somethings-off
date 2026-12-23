@@ -51,12 +51,28 @@ local function setUsable(button: any, usable: boolean)
 	button.TextTransparency = if usable then 0 else 0.6
 end
 
+-- Bigger menus, with the Toolkit or the Scare Kit, get narrower buttons on a wide screen, so that
+-- the panel never covers much of the gallery.
+local function fit()
+	local shown = 1 -- Paint
+	for _, item in CuratorMenu.items do
+		if not item.color and hasPassFor(item) then
+			shown += 1
+		end
+	end
+	local width = gui.Panel.AbsoluteSize.X
+	local columns = if shown > 10 and width >= 420 then 7 else 5
+	local rows = math.ceil(shown / columns)
+	gui.Panel.Changes.Size = UDim2.new(1, 0, 0, rows * 48 - 4)
+	gui.Panel.Changes.UIGridLayout.CellSize = UDim2.new(1 / columns, -4, 0, 44)
+end
+
 local function refresh()
 	local panel = gui.Panel
 	local list = if selected then options(selected) else {}
 	highlight.Adornee = selected
 	highlight.Enabled = selected ~= nil
-	panel.Help.Text = if status.left == 0
+	panel.Header.Help.Text = if status.left == 0
 		then "No changes left. Press Done."
 		elseif step == "partner" then "Pick the exhibit to swap it with"
 		elseif step == "colour" then "Pick a colour"
@@ -74,9 +90,11 @@ local function refresh()
 		canPaint = canPaint or (usable and item.color ~= nil)
 	end
 	setUsable(panel.Changes.Paint, canPaint)
-	panel.Done.Active = status.canFinish
-	panel.Done.BackgroundTransparency = if status.canFinish then 0 else 0.7
-	panel.Done.Text = if status.left == Config.Curator.maxChanges and status.canFinish then "Done (bluff: change nothing)" else "Done"
+	local done = panel.Header.Done
+	done.Active = status.canFinish
+	done.BackgroundTransparency = if status.canFinish then 0 else 0.7
+	done.Text = if status.left == Config.Curator.maxChanges and status.canFinish then "Bluff: change nothing" else "Done"
+	fit()
 end
 
 local function onState(state: any)
@@ -188,7 +206,7 @@ function CuratorController.Start()
 		step = "change"
 		refresh()
 	end)
-	gui.Panel.Done.Activated:Connect(function()
+	gui.Panel.Header.Done.Activated:Connect(function()
 		if active and status.canFinish then
 			Net.get("CuratorApply"):FireServer("Done", {})
 		end

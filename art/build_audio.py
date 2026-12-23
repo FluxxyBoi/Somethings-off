@@ -217,6 +217,48 @@ def ping():
     return tone(hz(88), 0.6, 7, ((1, 1.0), (3, 0.15)))
 
 
+@sound(0.35)
+def creak():  # old wood under load: a stick-slip buzz that slows down and speeds up
+    seconds = 0.55
+    x = np.linspace(0, 1, int(seconds * RATE))
+    rate = 34 + 40 * np.sin(np.pi * x) ** 2 + 6 * np.sin(2 * np.pi * 3.3 * x)
+    clicks = np.maximum(0, np.cos(2 * np.pi * np.cumsum(rate) / RATE)) ** 24
+    wood = sum(np.sin(2 * np.pi * f * x * seconds) for f in (410, 655, 1130)) / 3
+    return room(clicks * (wood + 0.6 * noise(seconds, 300, 1800)) * np.sin(np.pi * x) ** 0.7)
+
+
+@sound(0.35)
+def puff():
+    x = t(0.6)
+    return noise(0.6, 250, 2200) * np.minimum(1, x / 0.02) * np.exp(-x * 9)
+
+
+@sound(0.7)
+def scare():  # a comic orchestra hit: a short rise, then a clashing chord
+    x = t(1.1)
+    rise = np.linspace(0, 1, int(0.12 * RATE))
+    swoop = np.sin(2 * np.pi * np.cumsum(300 + 1500 * rise ** 2) / RATE) * rise
+    chord = sum(np.tanh(2 * np.sin(2 * np.pi * hz(n) * x)) for n in (50, 56, 61, 67, 74)) / 5
+    hit = chord * np.exp(-x * 4.5) + noise(1.1, 100, 3500) * np.exp(-x * 16) * 0.7
+    return room(np.concatenate([swoop * 0.5, hit]), amount=0.5)
+
+
+@sound(0.6)
+def spring():  # a jack-in-the-box: boing, then a toy squeak
+    x = t(0.9)
+    f = 170 + 130 * np.exp(-x * 3) * np.sin(2 * np.pi * (16 - 7 * x) * x)
+    boing = np.sin(2 * np.pi * np.cumsum(f) / RATE + 1.2 * np.sin(2 * np.pi * 2 * np.cumsum(f) / RATE)) * np.exp(-x * 3.5)
+    s = np.linspace(0, 1, int(0.22 * RATE))
+    squeak = np.sin(2 * np.pi * np.cumsum(900 + 700 * np.sin(np.pi * s)) / RATE) * np.sin(np.pi * s) ** 0.5 * 0.5
+    return mix(1.0, [(0, boing), (0.18, squeak)])
+
+
+@sound(0.45)
+def pop():  # the BOO! sticker
+    x = t(0.14)
+    return np.sin(2 * np.pi * np.cumsum(380 + 900 * np.exp(-x * 40)) / RATE) * np.exp(-x * 26)
+
+
 def build():
     os.makedirs(OUT, exist_ok=True)
     for name, (fn, peak, loop) in SOUNDS.items():
