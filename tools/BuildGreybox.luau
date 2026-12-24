@@ -14,6 +14,7 @@ local CollectionService = game:GetService("CollectionService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local WALL_HEIGHT, DOOR_HEIGHT = 14, 10
+local SKYLIGHT = { x1 = 94, x2 = 106, z1 = 11, z2 = 19, top = 17 } -- the opening in Sculpture Court's ceiling
 
 local ROOMS = {
 	StaffRoom = { x1 = 20, x2 = 40, z1 = -2, z2 = 18, color = Color3.fromRGB(120, 110, 95) },
@@ -133,7 +134,17 @@ return function()
 		local w, d = r.x2 - r.x1, r.z2 - r.z1
 		local cx, cz = (r.x1 + r.x2) / 2, (r.z1 + r.z2) / 2
 		part(structure, "Floor", Vector3.new(w, 1, d), Vector3.new(cx, -0.5, cz), r.color:Lerp(DARK, 0.45), { Material = FLOORS[name] or Enum.Material.Concrete })
-		part(structure, "Ceiling", Vector3.new(w, 1, d), Vector3.new(cx, WALL_HEIGHT + 0.5, cz), LOOK[name].ceiling, { Material = Enum.Material.Plaster })
+		local function ceiling(x1, x2, z1, z2)
+			part(structure, "Ceiling", Vector3.new(x2 - x1, 1, z2 - z1), Vector3.new((x1 + x2) / 2, WALL_HEIGHT + 0.5, (z1 + z2) / 2), LOOK[name].ceiling, { Material = Enum.Material.Plaster })
+		end
+		if name == "SculptureCourt" then -- leaves a real hole for the skylight
+			ceiling(r.x1, SKYLIGHT.x1, r.z1, r.z2)
+			ceiling(SKYLIGHT.x2, r.x2, r.z1, r.z2)
+			ceiling(SKYLIGHT.x1, SKYLIGHT.x2, r.z1, SKYLIGHT.z1)
+			ceiling(SKYLIGHT.x1, SKYLIGHT.x2, SKYLIGHT.z2, r.z2)
+		else
+			ceiling(r.x1, r.x2, r.z1, r.z2)
+		end
 	end
 
 	-- A wall along x or z at a fixed coordinate, with door gaps { from, to }.
@@ -638,7 +649,7 @@ return function()
 	sconce("PortraitHall", 66.5, 29.5, -Vector3.zAxis, { 0.85, 17, false })
 	-- Sculpture Court: the moon does the work; the lamps only pick out who is standing there.
 	sconce("SculptureCourt", 90, 0.5, Vector3.zAxis, { 0.6, 15, true })
-	sconce("SculptureCourt", 106, 0.5, Vector3.zAxis, { 0.35, 14, false })
+	sconce("SculptureCourt", 106, 0.5, Vector3.zAxis, { 0.6, 14, false }) -- shows which way the last head faces
 	sconce("SculptureCourt", 89, 29.5, -Vector3.zAxis, { 0.35, 14, false })
 	sconce("SculptureCourt", 97, 29.5, -Vector3.zAxis, { 0.5, 14, false })
 	sconce("SculptureCourt", 119.5, 19.5, -Vector3.xAxis, { 0.4, 13, false }) -- so the empty pedestal is never quite empty
@@ -662,19 +673,34 @@ return function()
 		glow.Parent = source
 	end
 
-	-- Moonlight through a skylight: the one shadow-casting light in Sculpture Court.
-	local court = map.SculptureCourt.Lights
-	local pane = part(court, "Skylight", Vector3.new(12, 0.3, 8), Vector3.new(100, WALL_HEIGHT - 0.1, 15), Color3.fromRGB(44, 54, 78), { Material = Enum.Material.Neon })
-	for _, x in { -6, -2, 2, 6 } do
-		part(court, "Glazing", Vector3.new(0.3, 0.5, 8.3), Vector3.new(100 + x, WALL_HEIGHT - 0.2, 15), DARK)
+	-- A real skylight: a hole with a raised frame, and a moon above it. The light comes in at a slant and
+	-- the glazing bars throw the window's shape on the floor.
+	local court, sky = map.SculptureCourt.Lights, SKYLIGHT
+	local skyX, skyZ, skyW, skyD = (sky.x1 + sky.x2) / 2, (sky.z1 + sky.z2) / 2, sky.x2 - sky.x1, sky.z2 - sky.z1
+	local curbY, curbH = (WALL_HEIGHT + sky.top) / 2, sky.top - WALL_HEIGHT
+	for _, side in { -1, 1 } do
+		part(court, "SkylightCurb", Vector3.new(0.5, curbH, skyD + 1), Vector3.new(skyX + side * (skyW / 2 + 0.25), curbY, skyZ), LOOK.SculptureCourt.wall, { Material = Enum.Material.Plaster })
+		part(court, "SkylightCurb", Vector3.new(skyW, curbH, 0.5), Vector3.new(skyX, curbY, skyZ + side * (skyD / 2 + 0.25)), LOOK.SculptureCourt.wall, { Material = Enum.Material.Plaster })
 	end
-	for _, z in { -4, 0, 4 } do
-		part(court, "Glazing", Vector3.new(12.3, 0.5, 0.3), Vector3.new(100, WALL_HEIGHT - 0.2, 15 + z), DARK)
+	part(court, "Skylight", Vector3.new(skyW, 0.1, skyD), Vector3.new(skyX, sky.top, skyZ), Color3.fromRGB(46, 60, 90), { Material = Enum.Material.Neon, Transparency = 0.12, CastShadow = false })
+	for i = 0, 3 do
+		part(court, "Glazing", Vector3.new(0.4, 0.4, skyD), Vector3.new(sky.x1 + i * skyW / 3, sky.top - 0.2, skyZ), DARK)
 	end
+	for i = 0, 2 do
+		part(court, "Glazing", Vector3.new(skyW, 0.4, 0.4), Vector3.new(skyX, sky.top - 0.2, sky.z1 + i * skyD / 2), DARK)
+	end
+	local window = Vector3.new(skyX, sky.top, skyZ)
+	local moonAt = window + Vector3.new(-8, 24, -5)
+	local moonRay = (window - moonAt).Unit
+	local pool = window + moonRay * (sky.top / -moonRay.Y) -- where the middle of the light meets the floor
 	local moon = Instance.new("SpotLight")
-	moon.Face, moon.Angle, moon.Range, moon.Brightness = Enum.NormalId.Bottom, 110, 32, 3
+	moon.Face, moon.Angle, moon.Range, moon.Brightness = Enum.NormalId.Front, 36, 60, 10
 	moon.Color, moon.Shadows = Color3.fromRGB(150, 180, 255), true
-	moon.Parent = pane
+	moon.Parent = part(court, "Moon", Vector3.one, CFrame.lookAt(moonAt, window), DARK, invisible)
+	-- What the floor throws back: cold light from below, so the statues are never quite black.
+	local bounce = Instance.new("PointLight")
+	bounce.Brightness, bounce.Range, bounce.Color = 0.7, 20, Color3.fromRGB(120, 150, 225)
+	bounce.Parent = part(court, "MoonBounce", Vector3.one, pool + Vector3.new(0, 2.5, 0), DARK, invisible)
 
 	-- Air: slow dust that only shows where light falls, and thin mist that stays below the knee.
 	-- Kept sparse for phones, and low so it never covers an exhibit.
@@ -703,9 +729,9 @@ return function()
 		air(name, "Dust", Vector3.new(w - 4, 8, d - 4), Vector3.new(cx, 6, cz), 8, DUST)
 		air(name, "Mist", Vector3.new(w - 10, 0.2, d - 10), Vector3.new(cx, 0.2, cz), if name == "SculptureCourt" then 3 else 2, MIST)
 	end
-	air("SculptureCourt", "MoonDust", Vector3.new(10, 11, 7), Vector3.new(100, 7, 15), 10, DUST)
+	air("SculptureCourt", "MoonDust", Vector3.new(7, 7, 16), CFrame.lookAt(window:Lerp(pool, 0.5), pool), 12, DUST)
 	-- Haze hanging in the moonlight makes the beam visible.
-	air("SculptureCourt", "Moonbeam", Vector3.new(7, 11, 5), Vector3.new(100, 7.5, 15), 2, { Size = NumberSequence.new(4, 6), Transparency = fade(0.93),
+	air("SculptureCourt", "Moonbeam", Vector3.new(5, 5, 13), CFrame.lookAt(window:Lerp(pool, 0.45), pool), 3, { Size = NumberSequence.new(4, 6), Transparency = fade(0.93),
 		Lifetime = NumberRange.new(12, 18), Speed = NumberRange.new(0.05, 0.2), RotSpeed = NumberRange.new(-3, 3), LightInfluence = 0,
 		LightEmission = 0.6, Color = ColorSequence.new(Color3.fromRGB(95, 120, 175)) })
 
@@ -846,9 +872,9 @@ return function()
 	lighting.ClockTime = 0
 	lighting.LightingStyle = Enum.LightingStyle.Realistic
 	-- Near-black, slightly cold fill: every visible surface is lit by a lamp the player can point at.
-	lighting.Ambient = Color3.fromRGB(28, 32, 42)
-	lighting.OutdoorAmbient = Color3.fromRGB(28, 32, 42)
-	lighting.Brightness = 0
+	lighting.Ambient = Color3.fromRGB(20, 23, 31)
+	lighting.OutdoorAmbient = Color3.fromRGB(20, 23, 31)
+	lighting.Brightness, lighting.ExposureCompensation = 0, -0.15
 	lighting.EnvironmentDiffuseScale, lighting.EnvironmentSpecularScale = 0, 0.25
 	lighting.ShadowSoftness = 0.35
 	local bloom = lighting:FindFirstChildOfClass("BloomEffect") or Instance.new("BloomEffect")
