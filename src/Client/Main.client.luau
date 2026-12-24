@@ -14,6 +14,7 @@ Loader.boot(script.Parent:WaitForChild("Controllers"), {
 	"TagController",
 	"RevealController",
 	"AnomalyFXController",
+	"LampController",
 	"CuratorController",
 	"CctvController",
 	"ScareController",

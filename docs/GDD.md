@@ -547,7 +547,7 @@ The setting is the fictional **Ashcombe Museum** after closing: warm, beautiful 
 
 - **Stylised, soft PBR.** Chunky, clear silhouettes; no tiny detail that hides changes. Lighting is the exception: it aims for realistic horror (see Night mood).
 - **One accent colour per room** for orientation: Portrait Hall burgundy, Sculpture Court cool marble blue, Natural History moss green, Gift Shop warm amber.
-- **Night mood (changed 2026-12-24):** realistic dread, measured against Phasmophobia and Resident Evil 2 frames: about half the screen near black, about 2% bright. Failing warm wall lamps, dead ceiling lights, cold moonlight, dark doorways; the Staff Room is the only room that feels safe. Every light has a visible source. No random flicker, because flicker is an anomaly. Slow dust, low fog and one moonbeam fill the air; they must never hide an anomaly. Sunrise floods the skylights at 6 AM.
+- **Night mood (changed 2026-12-24):** realistic dread, measured against Phasmophobia and Resident Evil 2 frames: about half the screen near black, about 2% bright. Failing warm wall lamps, dead ceiling lights, cold moonlight, dark doorways; the Staff Room is the only room that feels safe. Every light has a visible source. Old wall lamps in the three galleries sometimes flicker, and now and then a whole gallery sags dark for about two seconds, always with a sound. This never means an anomaly: ceiling lights, the Gift Shop and the Staff Room never do it, it never uses the light anomaly’s buzz, and the tutorial card says so. Under three flashes a second; Reduced motion turns it off. Sculpture Court’s skylight is a real opening: slanted moonlight throws the window’s shape on the floor. Slow dust, low fog and one moonbeam fill the air; they must never hide an anomaly. Sunrise floods the skylights at 6 AM.
 - **Rating watch:** dark, tense lighting has no blood, gore or threat of its own, but it makes the scares hit harder. Answer the maturity questionnaire on the relit build; it may no longer be Mild, which would affect the later 9–15 audience.
 - **Lighting tech:** Future lighting, with a few shadow-casting lights per room only (mobile budget).
 - **Tone:** comic jumpscares and stingers, never gore. No chase monsters in the MVP.
@@ -715,7 +715,7 @@ Map, exhibits, rooms, doors and lighting are built in the place (Workspace), wit
 
 ### Client controllers
 
-TutorialController, InputController (InputContexts), TagController, HUDController, RevealController, CuratorController, ResultsController, ShopController, NightPassController, LogbookController, AnomalyFXController (local animation of behaviour, light and sound anomalies), AudioController, ScareController (plays the scare or the BOO sticker, target picker), MenuController (the one window for shop, Night Pass, Daily Shift, logbook, scares and settings), CosmeticsController (door stamps, reveal effects, animated titles), SettingsController.
+TutorialController, InputController (InputContexts), TagController, HUDController, RevealController, CuratorController, ResultsController, ShopController, NightPassController, LogbookController, AnomalyFXController (local animation of behaviour, light and sound anomalies), LampController (mood flicker of old wall lamps, never an anomaly), AudioController, ScareController (plays the scare or the BOO sticker, target picker), MenuController (the one window for shop, Night Pass, Daily Shift, logbook, scares and settings), CosmeticsController (door stamps, reveal effects, animated titles), SettingsController.
 
 ### Remotes
 

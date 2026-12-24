@@ -86,9 +86,10 @@ function AudioController.play(name: string, pitch: number?)
 end
 
 -- Plays a sound once from where a part is.
-function AudioController.playAt(part: BasePart, name: string)
+function AudioController.playAt(part: BasePart, name: string, pitch: number?, scale: number?)
 	local emitter = makeEmitter(part)
-	local player = makePlayer(name, 1, emitter)
+	local player = makePlayer(name, scale or 1, emitter)
+	player.PlaybackSpeed = pitch or 1
 	wire(player, emitter)
 	player:Play()
 	task.delay(3, emitter.Destroy, emitter)

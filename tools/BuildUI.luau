@@ -218,12 +218,13 @@ return function()
 	make("TextButton", card, {
 		Name = "Close", Size = UDim2.fromScale(1, 1), BackgroundColor3 = INK, BackgroundTransparency = 0.55, Text = "", AutoButtonColor = false,
 	})
-	local note = panel(card, "Card", 420, 230)
+	local note = panel(card, "Card", 420, 256)
 	note.BackgroundColor3, note.BackgroundTransparency, note.Active = PAPER, 0, false
 	text(note, "Line1", 24, { LayoutOrder = 1, TextColor3 = INK, RichText = true, Text = 'Something changed? <font color="#C82D2D">× RED</font>' })
 	text(note, "Line2", 24, { LayoutOrder = 2, TextColor3 = INK, RichText = true, Text = 'Nothing changed? <font color="#1F7A3D">✓ GREEN</font>' })
 	text(note, "Line3", 20, { LayoutOrder = 3, TextColor3 = INK, Text = "Six right = sunrise." })
-	text(note, "Hint", 15, { LayoutOrder = 4, TextColor3 = Color3.fromRGB(100, 92, 85), Font = Enum.Font.Gotham, Text = "Tap anywhere or start walking" })
+	text(note, "Lamps", 15, { LayoutOrder = 4, TextColor3 = INK, Text = "Old wall lamps flicker. That’s normal here." })
+	text(note, "Hint", 15, { LayoutOrder = 5, TextColor3 = Color3.fromRGB(100, 92, 85), Font = Enum.Font.Gotham, Text = "Tap anywhere or start walking" })
 
 	-- Reveal
 	local revealScreen = screen("Reveal", 4, false)

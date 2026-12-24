@@ -19,7 +19,7 @@ local SWITCHES = {
 	{ "scares", "Scares", "Off: a cartoon BOO! sticker instead" },
 	{ "captions", "Sound captions", "A note where a sound comes from" },
 	{ "colourBlind", "Colour-blind colours", "Orange and blue instead of red and green" },
-	{ "reducedMotion", "Reduced motion", "No shaking" },
+	{ "reducedMotion", "Reduced motion", "No shaking, and steady wall lamps" },
 }
 local LEVELS = { { "music", "Music" }, { "sfx", "Sounds" } }
 
