@@ -58,6 +58,9 @@ local function canSee(from, spot, seeThrough)
 	local ray = RaycastParams.new()
 	ray.FilterDescendantsInstances = seeThrough
 	local hit = workspace:Raycast(from, spot.position - from, ray)
+	if hit and hit.Instance ~= spot.part and hit.Instance:FindFirstAncestor("Structure") then
+		return false -- walls always block, however thin and close to the exhibit
+	end
 	return not hit or hit.Instance == spot.part or (hit.Position - spot.position).Magnitude <= spot.size.Magnitude / 2 + 0.1
 end
 
@@ -77,7 +80,7 @@ local function measure(spots, seeThrough)
 		if low then
 			local degrees = math.deg(2 * math.atan((high - low).Magnitude / 2 / nearest))
 			if degrees > best.degrees then
-				best = { visible = true, distance = nearest, degrees = degrees }
+				best = { visible = true, distance = nearest, degrees = degrees, from = node.Position, low = low, high = high }
 			end
 		end
 	end
@@ -140,6 +143,7 @@ function FairnessCheck.run()
 		end
 		local best = measure(spots, seeThrough)
 		entry.visible, entry.distance, entry.degrees = best.visible, best.distance, best.degrees
+		entry.from, entry.low, entry.high = best.from, best.low, best.high
 		transform.revert(model)
 		entry.reverted = true
 		for id, exhibit in exhibits do
@@ -155,6 +159,30 @@ function FairnessCheck.run()
 		end
 	end
 	return report
+end
+
+-- For the contrast check (art/check_contrast.py): where to stand, where to look, and the part of
+-- the screen that changes, as { left, top, right, bottom } from 0 to 1.
+function FairnessCheck.view(entry, aspect)
+	local at = (entry.low + entry.high) / 2
+	local camera = CFrame.lookAt(entry.from, at)
+	local tall = math.tan(math.rad(70) / 2)
+	local rect = { 1, 1, 0, 0 }
+	for i = 0, 7 do
+		local corner = Vector3.new(
+			if i % 2 == 0 then entry.low.X else entry.high.X,
+			if i // 2 % 2 == 0 then entry.low.Y else entry.high.Y,
+			if i // 4 == 0 then entry.low.Z else entry.high.Z
+		)
+		local p = camera:PointToObjectSpace(corner)
+		local depth = math.max(-p.Z, 0.5)
+		local x, y = 0.5 + p.X / depth / tall / aspect / 2, 0.5 - p.Y / depth / tall / 2
+		rect = { math.min(rect[1], x), math.min(rect[2], y), math.max(rect[3], x), math.max(rect[4], y) }
+	end
+	for i = 1, 4 do
+		rect[i] = math.clamp(rect[i], 0, 1)
+	end
+	return entry.from, at, rect
 end
 
 return FairnessCheck

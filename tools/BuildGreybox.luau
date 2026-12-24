@@ -36,6 +36,12 @@ local FLOORS = {
 	NaturalHistory = Enum.Material.Fabric, Airlock = Enum.Material.Marble, DecisionHall = Enum.Material.Marble,
 }
 
+-- Relit rooms: surfaces dark enough for lamp light to fall off into black. Other rooms keep pale walls.
+local DIM = {
+	PortraitHall = { wall = Color3.fromRGB(88, 60, 56), ceiling = Color3.fromRGB(58, 54, 52) },
+	SculptureCourt = { wall = Color3.fromRGB(66, 64, 64), ceiling = Color3.fromRGB(58, 56, 56) },
+}
+
 return function()
 	local map = workspace.Map
 
@@ -119,13 +125,13 @@ return function()
 		local w, d = r.x2 - r.x1, r.z2 - r.z1
 		local cx, cz = (r.x1 + r.x2) / 2, (r.z1 + r.z2) / 2
 		part(structure, "Floor", Vector3.new(w, 1, d), Vector3.new(cx, -0.5, cz), r.color:Lerp(DARK, 0.45), { Material = FLOORS[name] or Enum.Material.Concrete })
-		part(structure, "Ceiling", Vector3.new(w, 1, d), Vector3.new(cx, WALL_HEIGHT + 0.5, cz), Color3.fromRGB(120, 112, 108), { Material = Enum.Material.Plaster })
+		part(structure, "Ceiling", Vector3.new(w, 1, d), Vector3.new(cx, WALL_HEIGHT + 0.5, cz), if DIM[name] then DIM[name].ceiling else Color3.fromRGB(120, 112, 108), { Material = Enum.Material.Plaster })
 	end
 
 	-- A wall along x or z at a fixed coordinate, with door gaps { from, to }.
 	local function wall(room, axis, at, from, to, gaps)
 		local structure = map[room].Structure
-		local color = ROOMS[room].color:Lerp(CREAM, 0.6)
+		local color = if DIM[room] then DIM[room].wall else ROOMS[room].color:Lerp(CREAM, 0.6)
 		local function piece(a, b, y1, y2)
 			if b - a > 0.01 then
 				local mid, length, height = (a + b) / 2, b - a, y2 - y1
@@ -540,6 +546,9 @@ return function()
 		local light = Instance.new("PointLight")
 		light.Range, light.Brightness, light.Color = 30, 0.7, Color3.fromRGB(255, 222, 175)
 		light.Parent = panel
+		if DIM[room] then -- switched off for the night: the fitting stays, dark
+			panel.Material, panel.Color, light.Enabled = Enum.Material.Glass, Color3.fromRGB(38, 38, 36), false
+		end
 		return panel
 	end
 	for name, r in ROOMS do
@@ -557,19 +566,32 @@ return function()
 		end
 	end
 
-	-- Warm wall lamps between the exhibits. None casts a shadow (phone budget).
-	local function sconce(room, x, z, facing)
+	-- Warm wall lamps between the exhibits. `look` = { brightness, range, shadows } for a relit room:
+	-- its light starts 3 studs out from the shade, or it would only graze the paintings.
+	local function sconce(room, x, z, facing, look)
 		local o = CFrame.lookAt(Vector3.new(x, 8.6, z), Vector3.new(x, 8.6, z) + facing)
 		mesh(map[room].Lights, "Sconce", "Sconce", Vector3.new(0.7, 1.1, 0.8), o * CFrame.new(0, -0.4, -0.4), GOLD, { CanCollide = false })
 		local shade = mesh(map[room].Lights, "Shade", "Shade", Vector3.new(0.9, 0.8, 0.9), o * CFrame.new(0, 0.35, -0.5), Color3.fromRGB(255, 214, 150), { Material = Enum.Material.Neon, CanCollide = false })
 		local light = Instance.new("PointLight")
 		light.Range, light.Brightness, light.Color = 14, 0.9, Color3.fromRGB(255, 196, 120)
 		light.Parent = shade
+		if look then
+			local throw = Instance.new("Attachment")
+			throw.Name = "Throw"
+			throw.Parent = shade
+			throw.WorldPosition = shade.Position + facing * 3 - Vector3.new(0, 0.6, 0)
+			light.Brightness, light.Range, light.Shadows = look[1], look[2], look[3]
+			light.Color = Color3.fromRGB(255, 190, 122)
+			light.Parent = throw
+			shade.CastShadow = false
+			shade.Color = Color3.fromRGB(70, 46, 28):Lerp(Color3.fromRGB(255, 184, 108), math.min(1, look[1] / 1.5))
+		end
 	end
-	for _, x in { 54.5, 66.5 } do
-		sconce("PortraitHall", x, 0.5, Vector3.zAxis)
-		sconce("PortraitHall", x, 29.5, -Vector3.zAxis)
-	end
+	-- Uneven on purpose: strong on one diagonal, failing on the other, so the corners stay unseen.
+	sconce("PortraitHall", 54.5, 0.5, Vector3.zAxis, { 0.55, 15, false })
+	sconce("PortraitHall", 66.5, 0.5, Vector3.zAxis, { 1.3, 17, true })
+	sconce("PortraitHall", 54.5, 29.5, -Vector3.zAxis, { 1.1, 17, true })
+	sconce("PortraitHall", 66.5, 29.5, -Vector3.zAxis, { 0.6, 15, false })
 	for _, x in { 90, 106 } do
 		sconce("SculptureCourt", x, 0.5, Vector3.zAxis)
 	end
@@ -596,7 +618,7 @@ return function()
 		part(court, "Glazing", Vector3.new(12.3, 0.5, 0.3), Vector3.new(100, WALL_HEIGHT - 0.2, 15 + z), DARK)
 	end
 	local moon = Instance.new("SpotLight")
-	moon.Face, moon.Angle, moon.Range, moon.Brightness = Enum.NormalId.Bottom, 110, 30, 2
+	moon.Face, moon.Angle, moon.Range, moon.Brightness = Enum.NormalId.Bottom, 110, 32, 3
 	moon.Color, moon.Shadows = Color3.fromRGB(150, 180, 255), true
 	moon.Parent = pane
 
@@ -736,9 +758,20 @@ return function()
 	local lighting = game:GetService("Lighting")
 	lighting.ClockTime = 0
 	lighting.LightingStyle = Enum.LightingStyle.Realistic
-	lighting.Ambient = Color3.fromRGB(70, 64, 76)
-	lighting.OutdoorAmbient = Color3.fromRGB(45, 48, 70)
-	lighting.Brightness = 1
+	-- Near-black, slightly cold fill: every visible surface is lit by a lamp the player can point at.
+	lighting.Ambient = Color3.fromRGB(28, 32, 42)
+	lighting.OutdoorAmbient = Color3.fromRGB(28, 32, 42)
+	lighting.Brightness = 0
+	lighting.EnvironmentDiffuseScale, lighting.EnvironmentSpecularScale = 0, 0.25
+	lighting.ShadowSoftness = 0.35
+	local bloom = lighting:FindFirstChildOfClass("BloomEffect") or Instance.new("BloomEffect")
+	bloom.Intensity, bloom.Size, bloom.Threshold, bloom.Parent = 0.5, 30, 1.6, lighting
+	local air = lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
+	air.Density, air.Haze, air.Glare = 0.28, 0, 0
+	air.Color, air.Decay, air.Parent = Color3.fromRGB(30, 34, 40), Color3.fromRGB(12, 14, 18), lighting
+	local grade = lighting:FindFirstChild("Grade") or Instance.new("ColorCorrectionEffect")
+	grade.Name, grade.Contrast, grade.Saturation = "Grade", 0.08, -0.25
+	grade.TintColor, grade.Parent = Color3.fromRGB(255, 250, 240), lighting
 	for _, effect in lighting:GetChildren() do
 		if effect:IsA("DepthOfFieldEffect") or effect:IsA("SunRaysEffect") then
 			effect.Enabled = false -- blur would hide anomalies

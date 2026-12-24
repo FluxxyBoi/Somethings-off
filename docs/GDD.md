@@ -214,6 +214,7 @@ Each anomaly is one entry in `AnomalyDefs` (a ModuleScript in ReplicatedStorage)
 ### Fairness rules
 
 - **Visible from the path.** Every anomaly must be visible within 25 studs of the walking path. An editor check raycasts from path nodes and fails any anomaly no node can see.
+- **Bright enough to see.** In a relit room, each anomaly must also pass the on-screen contrast check (`art/check_contrast.py`), measured on captures before and after the change.
 - **Minimum change.** Scale changes at least 25%; rotations at least 45°; recolours must change hue clearly (not two shades of grey); moves at least 3 studs.
 - **Colour-blind safe.** Recolour anomalies never rely on red/green alone.
 - **Sound has a caption.** Every sound anomaly also shows a subtle caption icon when captions are on.
@@ -544,9 +545,10 @@ The setting is the fictional **Ashcombe Museum** after closing: warm, beautiful 
 
 ### Art style
 
-- **Stylised, soft PBR.** Chunky, clear silhouettes; no tiny detail that hides changes; no photoreal horror.
+- **Stylised, soft PBR.** Chunky, clear silhouettes; no tiny detail that hides changes. Lighting is the exception: it aims for realistic horror (see Night mood).
 - **One accent colour per room** for orientation: Portrait Hall burgundy, Sculpture Court cool marble blue, Natural History moss green, Gift Shop warm amber.
-- **Night mood:** dim warm practical lights (wall sconces, display-case lights), cool moonlight through skylights, light fog in corners. Sunrise floods the skylights at 6 AM.
+- **Night mood (changed 2026-12-24, lighting only):** realistic dread, measured against Phasmophobia and Resident Evil 2 frames: about half the screen near black, about 2% bright. Failing warm wall lamps, dead ceiling lights, cold moonlight, dark doorways; the Staff Room is the only room that feels safe. Every light has a visible source. No random flicker, because flicker is an anomaly. Sunrise floods the skylights at 6 AM.
+- **Rating watch:** dark, tense lighting has no blood, gore or threat of its own, but it makes the scares hit harder. Answer the maturity questionnaire on the relit build; it may no longer be Mild, which would affect the later 9–15 audience.
 - **Lighting tech:** Future lighting, with a few shadow-casting lights per room only (mobile budget).
 - **Tone:** comic jumpscares and stingers, never gore. No chase monsters in the MVP.
 - **All assets original.** Models are built in Blender or Studio. Free Creator Store assets only after checking their licence; nothing is ever purchased. No names, layouts or signature content from Exit 8, Observation Duty or other anomaly games.

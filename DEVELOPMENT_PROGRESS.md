@@ -14,12 +14,18 @@ Read this first when resuming, then check `git status` and the Studio place. Rul
 
 ## Where we stopped (2026-12-24)
 
-M5 is finished and committed; the place is saved, not published. Nothing is half done. Next session:
+M5 is finished and committed; the place is saved, not published. The horror relight is under way (step 0). Next session:
 
+0. **Horror relight, waiting for the developer's approval (2026-12-24).** Portrait Hall is done in `tools/BuildGreybox.luau`; not committed, place not saved. After approval: Sculpture Court (its walls, dead ceiling lights and moon are provisional, set for the view from Portrait Hall), Natural History, Gift Shop, Decision Hall, Airlock, Staff Room. The rooms not yet relit still have their old lamps under the new darker global light, and their anomalies have not had the contrast check.
+   Proof still missing: blind test with 6 people, 60 fps on a real phone, frame time after the relight. Until then it is "built, not proven".
+   Checked: 235 tests; all 10 Portrait Hall anomalies pass `art/check_contrast.py`; lowest graphics quality looks right but flatter.
+   `FairnessCheck` used to see exhibits through thin walls; fixed, and all 40 still pass.
+   Argon: two-way sync had rewritten `default.project.json`; restored, meshes intact. Keep two-way sync off. When reconnecting, refuse any change that removes `Kit` or `AnomalyProps`.
 1. Get the developer's answer on Rewarded Video (open question 4). Until then it stays off and the GDD keeps its old text.
 2. Quick rechecks of late M5 changes that were not tested again: a paid scare waits 3 s into the walk; the Curator countdown in the top box on a phone; the shop and logbook buttons hide on the results screen.
 3. Start M6 (GDD milestones table): mobile UX pass, accessibility, thumbnails from real frames, badges, performance pass, launch checklist. Look at portrait for every menu page and at tablet sizes there.
 4. Then the human tests for the M1 and M3 gates.
+   Suggested, not decided: run a small human test early in M6, before final polish.
 
 ## How to run things
 
