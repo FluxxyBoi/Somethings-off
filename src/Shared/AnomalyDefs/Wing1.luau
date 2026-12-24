@@ -72,7 +72,7 @@ return {
 		{ type = "Behaviour", params = { behaviour = "EyesFollow" } },
 		"Eye Contact", "The portrait's eyes followed you."),
 	row("PH_frame_silver", "PortraitHall", "PH_Portrait_11", "Recolour", 3,
-		{ type = "Recolour", params = { only = "Frame", color = Color3.fromRGB(175, 185, 200) } },
+		{ type = "Recolour", params = { only = "Frame", color = Color3.fromRGB(205, 222, 250) } },
 		"Second Place", "A gold frame turned silver."),
 	row("PH_clock_backwards", "PortraitHall", "PH_Clock_01", "Behaviour", 4,
 		{ type = "Behaviour", params = { behaviour = "ClockReverse" } },

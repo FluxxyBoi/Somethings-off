@@ -14,13 +14,13 @@ Read this first when resuming, then check `git status` and the Studio place. Rul
 
 ## Where we stopped (2026-12-24)
 
-M5 is finished and committed; the place is saved, not published. The horror relight is under way (step 0). Next session:
+M5 is finished and committed; the place is saved, not published. The horror relight covers every room and still needs people and a real phone (step 0). Next session:
 
-0. **Horror relight, waiting for the developer's approval (2026-12-24).** Portrait Hall is done in `tools/BuildGreybox.luau`; not committed, place not saved. After approval: Sculpture Court (its walls, dead ceiling lights and moon are provisional, set for the view from Portrait Hall), Natural History, Gift Shop, Decision Hall, Airlock, Staff Room. The rooms not yet relit still have their old lamps under the new darker global light, and their anomalies have not had the contrast check.
-   Proof still missing: blind test with 6 people, 60 fps on a real phone, frame time after the relight. Until then it is "built, not proven".
-   Checked: 235 tests; all 10 Portrait Hall anomalies pass `art/check_contrast.py`; lowest graphics quality looks right but flatter.
-   `FairnessCheck` used to see exhibits through thin walls; fixed, and all 40 still pass.
-   Argon: two-way sync had rewritten `default.project.json`; restored, meshes intact. Keep two-way sync off. When reconnecting, refuse any change that removes `Kit` or `AnomalyProps`.
+0. **Horror relight: every room built, not proven (2026-12-24).** All in `tools/BuildGreybox.luau`: lamps and dead ceiling lights per room (`LOOK` table), gaunt dark-eyed portraits, blank stone statue eyes and brows, slow dust, low fog, a moonbeam, thicker air. No new sounds were made.
+   Checked: 235 tests; all 40 anomalies pass `art/check_contrast.py` with the fog on and frozen (`TimeScale = 0`, so both shots share the same fog). `PH_frame_silver` first failed at 11.0, so its silver was brightened: 15.6, 14.1 and 13.3 in three other fog states. It has the thinnest margin; recheck it first if the fog gets thicker. Six client-animated anomalies are judged only by contrast inside the exhibit, not by their motion.
+   Frame time on this PC: median 16.7 ms, 95th percentile 17.6 ms in six rooms. Lowest quality: dark and foggy but flatter, and the statues look paler; the contrast check was not run at that quality.
+   Proof still missing: blind test with 6 people, 60 fps on a real phone, `PH_eyes_follow` watched in play (its travel was cut to 0.07 so pupils stay inside the new eyes; worked out by arithmetic only).
+   Argon was disconnected for this work; Studio and disk were kept the same by hand. Keep two-way sync off. When reconnecting, refuse any change that removes `Kit` or `AnomalyProps`.
 1. Get the developer's answer on Rewarded Video (open question 4). Until then it stays off and the GDD keeps its old text.
 2. Quick rechecks of late M5 changes that were not tested again: a paid scare waits 3 s into the walk; the Curator countdown in the top box on a phone; the shop and logbook buttons hide on the results screen.
 3. Start M6 (GDD milestones table): mobile UX pass, accessibility, thumbnails from real frames, badges, performance pass, launch checklist. Look at portrait for every menu page and at tablet sizes there.

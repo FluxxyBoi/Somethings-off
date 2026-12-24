@@ -547,7 +547,7 @@ The setting is the fictional **Ashcombe Museum** after closing: warm, beautiful 
 
 - **Stylised, soft PBR.** Chunky, clear silhouettes; no tiny detail that hides changes. Lighting is the exception: it aims for realistic horror (see Night mood).
 - **One accent colour per room** for orientation: Portrait Hall burgundy, Sculpture Court cool marble blue, Natural History moss green, Gift Shop warm amber.
-- **Night mood (changed 2026-12-24, lighting only):** realistic dread, measured against Phasmophobia and Resident Evil 2 frames: about half the screen near black, about 2% bright. Failing warm wall lamps, dead ceiling lights, cold moonlight, dark doorways; the Staff Room is the only room that feels safe. Every light has a visible source. No random flicker, because flicker is an anomaly. Sunrise floods the skylights at 6 AM.
+- **Night mood (changed 2026-12-24):** realistic dread, measured against Phasmophobia and Resident Evil 2 frames: about half the screen near black, about 2% bright. Failing warm wall lamps, dead ceiling lights, cold moonlight, dark doorways; the Staff Room is the only room that feels safe. Every light has a visible source. No random flicker, because flicker is an anomaly. Slow dust, low fog and one moonbeam fill the air; they must never hide an anomaly. Sunrise floods the skylights at 6 AM.
 - **Rating watch:** dark, tense lighting has no blood, gore or threat of its own, but it makes the scares hit harder. Answer the maturity questionnaire on the relit build; it may no longer be Mild, which would affect the later 9–15 audience.
 - **Lighting tech:** Future lighting, with a few shadow-casting lights per room only (mobile budget).
 - **Tone:** comic jumpscares and stingers, never gore. No chase monsters in the MVP.
@@ -589,7 +589,7 @@ Each wing reuses the same modular kit (walls, arches, floors, cases, pedestals) 
 | Group | Items | Count |
 | --- | --- | --- |
 | Modular kit | Wall straight, wall corner, arch, doorway, floor tile, skylight, ceiling, baseboard, column, velvet rope post and rope, bench, sign plate | ≈ 25 pieces |
-| Portrait Hall | 12 framed paintings (original low-relief models built from simple shapes, each with alternate parts for anomalies; no image textures), wall clock | 13 + alternates |
+| Portrait Hall | 12 framed paintings (original low-relief models built from simple shapes, each with alternate parts for anomalies; no image textures; gaunt faces with sunken dark eyes, unsettling but never gory), wall clock | 13 + alternates |
 | Sculpture Court | 7 statues and busts (one riggable for pose changes), 8 pedestals, plaques | ≈ 16 |
 | Natural History | Dinosaur skeleton (tail and skull separable), 3 fossil cases with 6 fossils, bird diorama, stuffed bird, butterfly case, globe | ≈ 14 |
 | Gift Shop | Plush (3 types), mug, postcard rack, till, snow globe, music box, mannequin, shelves, EXIT sign | ≈ 12 |

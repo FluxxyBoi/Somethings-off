@@ -245,7 +245,7 @@ local function clock(direction: number): (Model) -> Effect?
 	end
 end
 
-local EYE_TRAVEL = 0.11
+local EYE_TRAVEL = 0.07 -- keeps the pupil inside the painted eye
 
 -- Pupils slide toward whoever is looking, so every player feels watched.
 local function eyesFollow(model: Model): Effect?

@@ -36,10 +36,18 @@ local FLOORS = {
 	NaturalHistory = Enum.Material.Fabric, Airlock = Enum.Material.Marble, DecisionHall = Enum.Material.Marble,
 }
 
--- Relit rooms: surfaces dark enough for lamp light to fall off into black. Other rooms keep pale walls.
-local DIM = {
+-- Night look per room. Walls and ceilings are dark enough for lamp light to fall off into black.
+-- lamp = the ceiling light { brightness, range, colour }; without one the fitting is there but dead.
+local WARM, SICK, COLD = Color3.fromRGB(255, 205, 150), Color3.fromRGB(205, 225, 175), Color3.fromRGB(165, 190, 215)
+local LOOK = {
+	StaffRoom = { wall = Color3.fromRGB(104, 90, 74), ceiling = Color3.fromRGB(80, 72, 64), lamp = { 1.6, 28, WARM } }, -- the one safe room
+	BreakRoom = { wall = Color3.fromRGB(88, 88, 78), ceiling = Color3.fromRGB(72, 70, 64), lamp = { 0.9, 24, WARM } },
 	PortraitHall = { wall = Color3.fromRGB(88, 60, 56), ceiling = Color3.fromRGB(58, 54, 52) },
-	SculptureCourt = { wall = Color3.fromRGB(66, 64, 64), ceiling = Color3.fromRGB(58, 56, 56) },
+	SculptureCourt = { wall = Color3.fromRGB(66, 68, 74), ceiling = Color3.fromRGB(54, 54, 58) },
+	NaturalHistory = { wall = Color3.fromRGB(66, 72, 58), ceiling = Color3.fromRGB(50, 52, 46) },
+	GiftShop = { wall = Color3.fromRGB(96, 78, 54), ceiling = Color3.fromRGB(62, 56, 48), lamp = { 0.55, 24, SICK } },
+	DecisionHall = { wall = Color3.fromRGB(60, 58, 64), ceiling = Color3.fromRGB(44, 44, 48) },
+	Airlock = { wall = Color3.fromRGB(62, 68, 76), ceiling = Color3.fromRGB(50, 52, 56), lamp = { 0.4, 20, COLD } },
 }
 
 return function()
@@ -125,13 +133,13 @@ return function()
 		local w, d = r.x2 - r.x1, r.z2 - r.z1
 		local cx, cz = (r.x1 + r.x2) / 2, (r.z1 + r.z2) / 2
 		part(structure, "Floor", Vector3.new(w, 1, d), Vector3.new(cx, -0.5, cz), r.color:Lerp(DARK, 0.45), { Material = FLOORS[name] or Enum.Material.Concrete })
-		part(structure, "Ceiling", Vector3.new(w, 1, d), Vector3.new(cx, WALL_HEIGHT + 0.5, cz), if DIM[name] then DIM[name].ceiling else Color3.fromRGB(120, 112, 108), { Material = Enum.Material.Plaster })
+		part(structure, "Ceiling", Vector3.new(w, 1, d), Vector3.new(cx, WALL_HEIGHT + 0.5, cz), LOOK[name].ceiling, { Material = Enum.Material.Plaster })
 	end
 
 	-- A wall along x or z at a fixed coordinate, with door gaps { from, to }.
 	local function wall(room, axis, at, from, to, gaps)
 		local structure = map[room].Structure
-		local color = if DIM[room] then DIM[room].wall else ROOMS[room].color:Lerp(CREAM, 0.6)
+		local color = LOOK[room].wall
 		local function piece(a, b, y1, y2)
 			if b - a > 0.01 then
 				local mid, length, height = (a + b) / 2, b - a, y2 - y1
@@ -258,12 +266,35 @@ return function()
 		Color3.fromRGB(90, 130, 90), Color3.fromRGB(140, 90, 150), Color3.fromRGB(200, 130, 140),
 	}
 	local hidden = { Transparency = 1, CanCollide = false, CanQuery = false } -- spare parts for Variant
+	-- Sombre oil portraits in low relief: long pale faces, sunken eyes, near-black clothes. Each has
+	-- its own background, coat, hair and age, so swaps stay noticeable. Transforms use the part names.
+	local OILS = {
+		Color3.fromRGB(98, 74, 44), Color3.fromRGB(52, 72, 62), Color3.fromRGB(104, 44, 38),
+		Color3.fromRGB(62, 74, 92), Color3.fromRGB(122, 104, 66), Color3.fromRGB(78, 56, 80),
+	}
+	local COATS = {
+		Color3.fromRGB(34, 30, 34), Color3.fromRGB(72, 26, 28), Color3.fromRGB(30, 44, 40),
+		Color3.fromRGB(88, 78, 62), Color3.fromRGB(36, 42, 62),
+	}
+	local function ellipsoid(parent, name, size, cframe, color, props)
+		local p = part(parent, name, size, cframe, color, props)
+		local round = Instance.new("SpecialMesh")
+		round.MeshType = Enum.MeshType.Sphere
+		round.Parent = p
+		return p
+	end
 	local function painting(m, o, i)
 		local function at(x, y, depth)
 			return o * CFrame.new(x, y, -depth)
 		end
-		local sky, ground = PALETTE[(i - 1) % 6 + 1], PALETTE[(i + 1) % 6 + 1]
-		local x = (i % 3 - 1) * 0.4
+		local function oval(...)
+			return ellipsoid(m, ...)
+		end
+		local sky = OILS[(i - 1) % 6 + 1]
+		local coat = COATS[(i * 2) % 5 + 1]
+		local x = (i % 3 - 1) * 0.22
+		local gaunt = 1.12 + (i * 5 % 4) * 0.09 -- face width
+		local skin = Color3.fromRGB(196, 184, 160):Lerp(Color3.fromRGB(128, 104, 84), i % 4 / 3)
 		part(m, "Backing", Vector3.new(3.4, 4.4, 0.1), at(0, 0, 0.12), DARK)
 		if has("Frame") then
 			-- Its outline has a hole that collision shapes would fill, so clicks and rays skip it.
@@ -274,22 +305,30 @@ return function()
 				part(m, "Frame", Vector3.new(4.05, 0.35, 0.4), at(0, side * 2.35, 0.1), GOLD)
 			end
 		end
-		part(m, "Canvas", Vector3.new(3.4, 4.4, 0.1), at(0, 0, 0.2), sky:Lerp(CREAM, 0.45))
-		part(m, "Ground", Vector3.new(3.4, 1.3, 0.1), at(0, -1.55, 0.25), ground)
-		mesh(m, "Body", "Sitter" .. i % 3 + 1, Vector3.new(1.5 + i % 3 * 0.3, 1.8, 0.1), at(x, -0.6, 0.3), PALETTE[(i + 3) % 6 + 1])
-		local skin = Color3.fromRGB(230, 190, 160):Lerp(Color3.fromRGB(120, 80, 60), i % 4 / 3)
-		part(m, "Head", Vector3.new(0.1, 1.5, 1.5), at(x, 0.95, 0.35) * CFrame.Angles(0, math.rad(90), 0), skin, { Shape = Enum.PartType.Cylinder })
+		part(m, "Canvas", Vector3.new(3.4, 4.4, 0.1), at(0, 0, 0.2), sky, { Material = Enum.Material.Fabric })
+		part(m, "Ground", Vector3.new(3.4, 0.9, 0.06), at(0, -1.75, 0.24), sky:Lerp(DARK, 0.65), { Material = Enum.Material.Fabric })
+		oval("Body", Vector3.new(2.5 + i % 3 * 0.15, 1.9, 0.5), at(x, -1.2, 0.3), coat, { Material = Enum.Material.Fabric })
+		oval("Neck", Vector3.new(0.5, 0.8, 0.3), at(x, -0.3, 0.38), skin:Lerp(DARK, 0.3))
+		part(m, "Collar", Vector3.new(0.62, 0.16, 0.12), at(x, -0.42, 0.52), if i % 2 == 0 then Color3.fromRGB(176, 168, 148) else coat:Lerp(GOLD, 0.35))
+		mesh(m, "Head", "MannequinHead", Vector3.new(gaunt, 1.85, 0.5), at(x, 0.62, 0.4), skin)
+		local style = ({ { "Hair1", 1.62, 1.35, 1.12 }, { "Hair2", 1.6, 0.9, 1.68 }, { "Hair3", 1.6, 1.3, 1.1 }, { "Hair4", 1.2, 0.55, 1.75 } })[(i * 3) % 4 + 1]
 		if has("Hair1") then
-			local style = ({ { "Hair1", 1.75, 1.15, 1.35 }, { "Hair2", 1.8, 0.95, 1.7 }, { "Hair3", 1.75, 1.2, 1.3 }, { "Hair4", 1.3, 0.65, 1.8 } })[(i * 3) % 4 + 1]
-			local color = if style[1] == "Hair4" then GOLD else Color3.fromRGB(60, 42, 38):Lerp(Color3.fromRGB(190, 120, 60), i % 5 / 4)
-			mesh(m, "Hair", style[1], Vector3.new(style[2], style[3], 0.1), at(x, style[4], 0.38), color)
+			local color = if style[1] == "Hair4" then GOLD:Lerp(DARK, 0.35) elseif style[1] == "Hair2" then Color3.fromRGB(26, 24, 26) else Color3.fromRGB(30, 24, 24):Lerp(Color3.fromRGB(150, 144, 134), i % 5 / 4)
+			mesh(m, "Hair", style[1], Vector3.new(style[2] * gaunt / 1.25, style[3], 0.16), at(x, style[4], 0.42), color)
 		end
-		part(m, "Mouth", Vector3.new(0.45, 0.08, 0.04), at(x, 0.55, 0.42), DARK)
-		for _, side in { -0.32, 0.32 } do
-			local turned = CFrame.Angles(0, math.rad(90), 0)
-			part(m, "Eye", Vector3.new(0.04, 0.42, 0.42), at(x + side, 1.1, 0.42) * turned, Color3.new(1, 1, 1), { Shape = Enum.PartType.Cylinder })
-			part(m, "Pupil", Vector3.new(0.04, 0.2, 0.2), at(x + side, 1.1, 0.45) * turned, DARK, { Shape = Enum.PartType.Cylinder })
-			part(m, "Lid", Vector3.new(0.44, 0.1, 0.04), at(x + side, 1.02, 0.43), DARK, hidden)
+		mesh(m, "Nose", "Nose", Vector3.new(0.2, 0.5, 0.22), at(x, 0.5, 0.66), skin:Lerp(DARK, 0.12))
+		-- The mouth is a little too wide, and wider on some than on others.
+		oval("Mouth", Vector3.new(0.42 + i % 4 * 0.1, 0.07, 0.08), at(x, 0.08, 0.62), Color3.fromRGB(40, 20, 20))
+		for _, side in { -1, 1 } do
+			local ex, ey = x + side * gaunt * 0.235, 0.82
+			oval("Socket", Vector3.new(0.4, 0.52, 0.12), at(ex, ey - 0.02, 0.62), Color3.fromRGB(22, 16, 16))
+			oval("Eye", Vector3.new(0.22, 0.13, 0.1), at(ex, ey, 0.67), Color3.fromRGB(206, 196, 160))
+			oval("Pupil", Vector3.new(0.07, 0.1, 0.08), at(ex, ey, 0.71), Color3.fromRGB(8, 6, 6))
+			oval("Lid", Vector3.new(0.42, 0.5, 0.14), at(ex, ey - 0.02, 0.67), skin, hidden)
+			oval("Lid", Vector3.new(0.38, 0.05, 0.08), at(ex, ey - 0.08, 0.73), Color3.fromRGB(22, 16, 16), hidden)
+			if i % 4 == 1 then -- old paint has run
+				part(m, "Run", Vector3.new(0.05, 0.5 + side * 0.14, 0.03), at(ex + side * 0.03, 0.4 - side * 0.05, 0.64), Color3.fromRGB(26, 20, 20))
+			end
 		end
 	end
 	for i = 1, 12 do
@@ -341,10 +380,12 @@ return function()
 		local tint = MARBLE:Lerp(Color3.fromRGB(150, 160, 175), (i % 3) * 0.25)
 		local marble = { Material = Enum.Material.SmoothPlastic } -- real marble veins hide the faces
 		mesh(m, "Body", "StatueBody" .. i % 3 + 1, Vector3.new(1.5, 2.6, 0.95), o * CFrame.new(0, 1.3, 0), tint, marble)
-		mesh(m, "Head", "StatueHead", Vector3.one * 1.2, o * CFrame.new(0, 3.2, 0), tint, { Shape = Enum.PartType.Ball })
+		mesh(m, "Head", "StatueHead", Vector3.one * 1.2, o * CFrame.new(0, 3.2, 0), tint, { Shape = Enum.PartType.Ball, Material = Enum.Material.SmoothPlastic })
 		mesh(m, "Nose", "Nose", Vector3.new(0.22, 0.25, 0.35), o * CFrame.new(0, 3.15, -0.6), tint, marble)
 		for _, side in { -0.25, 0.25 } do
-			part(m, "Eye", Vector3.one * 0.2, o * CFrame.new(side, 3.4, -0.5), DARK, ball)
+			part(m, "Eye", Vector3.one * 0.2, o * CFrame.new(side, 3.4, -0.5), tint, ball) -- blank stone eyes
+			-- A heavy brow over the mesh's thin one, which reads as sunglasses. Named Eye so it turns with the head.
+			ellipsoid(m, "Eye", Vector3.new(0.52, 0.24, 0.4), o * CFrame.new(side * 0.84, 3.55, -0.5) * CFrame.Angles(0, 0, side * 0.7), tint)
 		end
 		mesh(m, "ArmLeft", "StatueArm", Vector3.new(0.45, 1.9, 0.5), o * CFrame.new(-0.82, 1.55, 0), tint, marble)
 		mesh(m, "ArmRight", "StatueArmOut", Vector3.new(0.45, 0.5, 1.6), o * CFrame.new(0.82, 2.1, -0.5), tint, marble)
@@ -536,17 +577,20 @@ return function()
 		mesh(m, "Head", "MannequinHead", Vector3.one * 1.2, o * CFrame.new(0, 5.4, 0), CREAM, ball)
 	end)
 	exhibit("GiftShop", "GS_ExitSign_01", "S", "Recolour,Hide", CFrame.lookAt(Vector3.new(40.8, 11.8, 40), Vector3.new(80, 11.8, 40)), function(m, o)
-		local plate = part(m, "Plate", Vector3.new(4, 1.6, 0.3), o, GREEN)
+		local plate = part(m, "Plate", Vector3.new(4, 1.6, 0.3), o, Color3.fromRGB(30, 115, 58), { Material = Enum.Material.Neon })
 		sign(plate, Enum.NormalId.Front, "EXIT")
 	end)
 
 	-- Lights ------------------------------------------------------------------------------------
-	local function ceilingLight(room, x, z)
+	local function ceilingLight(room, x, z, dead)
 		local panel = part(map[room].Lights, "Panel", Vector3.new(4, 0.3, 2), Vector3.new(x, WALL_HEIGHT - 0.2, z), Color3.fromRGB(255, 235, 200), { Material = Enum.Material.Neon })
 		local light = Instance.new("PointLight")
-		light.Range, light.Brightness, light.Color = 30, 0.7, Color3.fromRGB(255, 222, 175)
 		light.Parent = panel
-		if DIM[room] then -- switched off for the night: the fitting stays, dark
+		local lamp = LOOK[room].lamp
+		if lamp and not dead then
+			light.Brightness, light.Range, light.Color = lamp[1], lamp[2], lamp[3]
+			panel.Color = lamp[3]:Lerp(Color3.new(), 0.25)
+		else
 			panel.Material, panel.Color, light.Enabled = Enum.Material.Glass, Color3.fromRGB(38, 38, 36), false
 		end
 		return panel
@@ -554,7 +598,7 @@ return function()
 	for name, r in ROOMS do
 		local cz = (r.z1 + r.z2) / 2
 		if name == "GiftShop" then
-			ceilingLight(name, 70, cz)
+			ceilingLight(name, 70, cz, true)
 			exhibit(name, "GS_CeilingLight_01", "S", "Hide", CFrame.new(52, WALL_HEIGHT - 0.2, cz), function(m)
 				ceilingLight(name, 52, cz).Parent = m
 			end)
@@ -588,24 +632,34 @@ return function()
 		end
 	end
 	-- Uneven on purpose: strong on one diagonal, failing on the other, so the corners stay unseen.
-	sconce("PortraitHall", 54.5, 0.5, Vector3.zAxis, { 0.55, 15, false })
+	sconce("PortraitHall", 54.5, 0.5, Vector3.zAxis, { 0.75, 16, false })
 	sconce("PortraitHall", 66.5, 0.5, Vector3.zAxis, { 1.3, 17, true })
 	sconce("PortraitHall", 54.5, 29.5, -Vector3.zAxis, { 1.1, 17, true })
-	sconce("PortraitHall", 66.5, 29.5, -Vector3.zAxis, { 0.6, 15, false })
-	for _, x in { 90, 106 } do
-		sconce("SculptureCourt", x, 0.5, Vector3.zAxis)
-	end
-	for _, x in { 89, 97 } do
-		sconce("SculptureCourt", x, 29.5, -Vector3.zAxis)
-	end
-	for _, z in { 40.5, 47.5 } do
-		sconce("NaturalHistory", 119.5, z, -Vector3.xAxis)
-	end
-	for _, x in { 90, 104 } do
-		sconce("NaturalHistory", x, 59.5, -Vector3.zAxis)
-	end
-	for _, x in { 51.5, 62, 74 } do
-		sconce("GiftShop", x, 59.5, -Vector3.zAxis)
+	sconce("PortraitHall", 66.5, 29.5, -Vector3.zAxis, { 0.85, 17, false })
+	-- Sculpture Court: the moon does the work; the lamps only pick out who is standing there.
+	sconce("SculptureCourt", 90, 0.5, Vector3.zAxis, { 0.6, 15, true })
+	sconce("SculptureCourt", 106, 0.5, Vector3.zAxis, { 0.35, 14, false })
+	sconce("SculptureCourt", 89, 29.5, -Vector3.zAxis, { 0.35, 14, false })
+	sconce("SculptureCourt", 97, 29.5, -Vector3.zAxis, { 0.5, 14, false })
+	sconce("SculptureCourt", 119.5, 19.5, -Vector3.xAxis, { 0.4, 13, false }) -- so the empty pedestal is never quite empty
+	-- Natural History: one strong lamp throws the skeleton's shadow across the room.
+	sconce("NaturalHistory", 119.5, 40.5, -Vector3.xAxis, { 1.3, 26, true })
+	sconce("NaturalHistory", 119.5, 47.5, -Vector3.xAxis, { 0.4, 12, false })
+	sconce("NaturalHistory", 90, 59.5, -Vector3.zAxis, { 0.75, 15, true })
+	sconce("NaturalHistory", 104, 59.5, -Vector3.zAxis, { 0.4, 13, false })
+	sconce("NaturalHistory", 98.5, 30.5, Vector3.zAxis, { 0.6, 13, false })
+	sconce("NaturalHistory", 80.5, 51.8, Vector3.xAxis, { 1, 15, false }) -- the globe turns; it must be seen turning
+	-- Gift Shop: one sickly ceiling light still works; the lamps are nearly spent.
+	sconce("GiftShop", 51.5, 59.5, -Vector3.zAxis, { 0.9, 15, false }) -- lights the music box on the counter
+	sconce("GiftShop", 62, 59.5, -Vector3.zAxis, { 0.85, 16, true })
+	sconce("GiftShop", 74, 59.5, -Vector3.zAxis, { 0.3, 13, false })
+	-- Decision Hall: only the two doors give light.
+	for _, d in { { 18, Color3.fromRGB(255, 60, 50) }, { 32, Color3.fromRGB(70, 230, 120) } } do
+		local source = part(map.DecisionHall.Lights, "DoorGlow", Vector3.one, Vector3.new(d[1], 8, 33.5), d[2], invisible)
+		local glow = Instance.new("PointLight")
+		glow.Brightness, glow.Range, glow.Color = 0.9, 17, d[2]
+		glow.Shadows = true -- or it leaks through the wall into Portrait Hall
+		glow.Parent = source
 	end
 
 	-- Moonlight through a skylight: the one shadow-casting light in Sculpture Court.
@@ -621,6 +675,39 @@ return function()
 	moon.Face, moon.Angle, moon.Range, moon.Brightness = Enum.NormalId.Bottom, 110, 32, 3
 	moon.Color, moon.Shadows = Color3.fromRGB(150, 180, 255), true
 	moon.Parent = pane
+
+	-- Air: slow dust that only shows where light falls, and thin mist that stays below the knee.
+	-- Kept sparse for phones, and low so it never covers an exhibit.
+	local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
+	local function air(room, name, size, at, rate, look)
+		local source = part(map[room].Lights, name, size, at, DARK, invisible)
+		local e = Instance.new("ParticleEmitter")
+		e.Texture, e.Rate = SMOKE, rate
+		e.SpreadAngle, e.EmissionDirection = Vector2.new(180, 180), Enum.NormalId.Top
+		e.LightEmission, e.Rotation = 0, NumberRange.new(0, 360)
+		for key, value in look do
+			e[key] = value
+		end
+		e.Parent = source
+	end
+	local function fade(clearest)
+		return NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, clearest), NumberSequenceKeypoint.new(0.7, clearest), NumberSequenceKeypoint.new(1, 1) })
+	end
+	local DUST = { Size = NumberSequence.new(0.07), Transparency = fade(0.35), Lifetime = NumberRange.new(12, 18), Speed = NumberRange.new(0.05, 0.25),
+		LightInfluence = 1, Brightness = 2, Color = ColorSequence.new(Color3.fromRGB(230, 220, 200)) }
+	local MIST = { Size = NumberSequence.new(5, 8), Transparency = fade(0.76), Lifetime = NumberRange.new(14, 20), Speed = NumberRange.new(0.1, 0.35),
+		RotSpeed = NumberRange.new(-4, 4), LightInfluence = 0.85, Color = ColorSequence.new(Color3.fromRGB(150, 160, 175)), SpreadAngle = Vector2.new(4, 4) }
+	for _, name in { "PortraitHall", "SculptureCourt", "NaturalHistory", "GiftShop", "DecisionHall" } do
+		local r = ROOMS[name]
+		local w, d, cx, cz = r.x2 - r.x1, r.z2 - r.z1, (r.x1 + r.x2) / 2, (r.z1 + r.z2) / 2
+		air(name, "Dust", Vector3.new(w - 4, 8, d - 4), Vector3.new(cx, 6, cz), 8, DUST)
+		air(name, "Mist", Vector3.new(w - 10, 0.2, d - 10), Vector3.new(cx, 0.2, cz), if name == "SculptureCourt" then 3 else 2, MIST)
+	end
+	air("SculptureCourt", "MoonDust", Vector3.new(10, 11, 7), Vector3.new(100, 7, 15), 10, DUST)
+	-- Haze hanging in the moonlight makes the beam visible.
+	air("SculptureCourt", "Moonbeam", Vector3.new(7, 11, 5), Vector3.new(100, 7.5, 15), 2, { Size = NumberSequence.new(4, 6), Transparency = fade(0.93),
+		Lifetime = NumberRange.new(12, 18), Speed = NumberRange.new(0.05, 0.2), RotSpeed = NumberRange.new(-3, 3), LightInfluence = 0,
+		LightEmission = 0.6, Color = ColorSequence.new(Color3.fromRGB(95, 120, 175)) })
 
 	-- Columns stand in the gallery corners, clear of the path and the exhibits.
 	for _, at in { { "SculptureCourt", 118.4, 1.6 }, { "SculptureCourt", 118.4, 28.4 }, { "NaturalHistory", 118.4, 58.4 }, { "PortraitHall", 41.6, 1.6 }, { "GiftShop", 78.4, 58.4 } } do
@@ -651,7 +738,7 @@ return function()
 	end
 	local machine = CFrame.lookAt(Vector3.new(16, 4, -0.1), Vector3.new(16, 4, 20))
 	mesh(rest, "Vending", "Vending", Vector3.new(4, 8, 2.75), machine, Color3.fromRGB(170, 50, 55))
-	part(rest, "VendingWindow", Vector3.new(2.4, 4.4, 0.1), machine * CFrame.new(0.45, 0.1, -1.36), Color3.fromRGB(190, 225, 235), { Material = Enum.Material.Neon })
+	part(rest, "VendingWindow", Vector3.new(2.4, 4.4, 0.1), machine * CFrame.new(0.45, 0.1, -1.36), Color3.fromRGB(62, 92, 96), { Material = Enum.Material.Neon })
 	part(rest, "MirrorFrame", Vector3.new(5.4, 7.4, 0.2), Vector3.new(8, 5, -1.4), WOOD)
 	part(rest, "Mirror", Vector3.new(5, 7, 0.1), Vector3.new(8, 5, -1.28), Color3.fromRGB(200, 215, 225), { Material = Enum.Material.Glass, Reflectance = 0.5 })
 
@@ -766,9 +853,9 @@ return function()
 	lighting.ShadowSoftness = 0.35
 	local bloom = lighting:FindFirstChildOfClass("BloomEffect") or Instance.new("BloomEffect")
 	bloom.Intensity, bloom.Size, bloom.Threshold, bloom.Parent = 0.5, 30, 1.6, lighting
-	local air = lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
-	air.Density, air.Haze, air.Glare = 0.28, 0, 0
-	air.Color, air.Decay, air.Parent = Color3.fromRGB(30, 34, 40), Color3.fromRGB(12, 14, 18), lighting
+	local fog = lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
+	fog.Density, fog.Haze, fog.Glare = 0.42, 1.2, 0
+	fog.Color, fog.Decay, fog.Parent = Color3.fromRGB(30, 34, 40), Color3.fromRGB(12, 14, 18), lighting
 	local grade = lighting:FindFirstChild("Grade") or Instance.new("ColorCorrectionEffect")
 	grade.Name, grade.Contrast, grade.Saturation = "Grade", 0.08, -0.25
 	grade.TintColor, grade.Parent = Color3.fromRGB(255, 250, 240), lighting
